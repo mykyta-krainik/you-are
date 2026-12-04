@@ -1,0 +1,103 @@
+# You Are: interactive business leader stories
+
+Pick a well-known business leader, choose a real turning point from their career, and play through an AI-generated story by typing your own decisions. Stories are saved and can be resumed. Every story is labelled a fictional simulation and links to its Wikipedia source (CC BY-SA 4.0).
+
+**Demo:** _not deployed yet_. See [DEPLOY.md](DEPLOY.md) for the checklist.
+
+## Run locally
+
+Requirements: Node 22.18+, pnpm, Docker.
+
+```bash
+pnpm install
+cp apps/api/.env.example apps/api/.env      # defaults to the mock LLM provider
+pnpm db:up && pnpm db:migrate               # Postgres 17 on :5433
+node scripts/mock-wikipedia.mjs &           # fixture leaders on :4200 (optional)
+# in apps/api/.env set WIKI_BASE_URL_OVERRIDE=http://localhost:4200 to use the fixtures
+pnpm dev                                    # api on :4000, web on :3000
+```
+
+To use a real model, set `LLM_PROVIDER` (`openrouter` or `gemini`), `LLM_MODEL` and the matching API key in `apps/api/.env`. Model IDs are never hardcoded. Without `WIKI_BASE_URL_OVERRIDE` the api talks to the real Wikipedia, so set `WIKI_USER_AGENT` to a real contact first.
+
+| Command | What it does |
+|---|---|
+| `pnpm lint` | ESLint with layer boundaries (api) and Steiger (web) |
+| `pnpm typecheck` | `tsc` in every package |
+| `pnpm test` | Vitest: unit tests and HTTP-level API tests against a real local Postgres |
+| `pnpm test:e2e` | Playwright against the mock LLM and mock Wikipedia |
+| `scripts/smoke.sh [web-url]` | Auth and streaming check through the web rewrite |
+| `node scripts/demo-stories.mjs <api-url>` | Plays a full win, loss, endless, `uk` and `pt` story against a running api |
+
+## Architecture
+
+```
+Browser -> Next.js (apps/web) --/api/* rewrite--> Fastify (apps/api)
+                                                    |- Postgres (Neon in production)
+                                                    |- Wikipedia API (en, uk, pt)
+                                                    |- LLM provider (Vercel AI SDK)
+packages/shared   Zod schemas, types and game constants used by both apps
+```
+
+- **Backend layers** (`apps/api/src`): `routes -> services -> repositories / integrations`, with a pure `domain`. Services get repositories and integrations as injected interfaces. `eslint-plugin-boundaries` fails the build on a wrong import.
+- **Frontend**: Feature-Sliced Design, checked by Steiger.
+- **Contract first**: every request, response and SSE event is a Zod schema in `packages/shared`. Both apps parse against it.
+
+Key decisions and their trade-offs:
+
+| Decision | Why | Cost |
+|---|---|---|
+| `/api/*` rewrite instead of CORS | Cookies stay first-party and there is no CORS surface | Streaming and the client IP have to survive a proxy hop. Both are in the deploy checklist |
+| SSE over `fetch` | `EventSource` cannot POST | A small hand-written frame reader, tested with frames split at every byte |
+| The model only proposes score changes | The server clamps (+-20 per round, 0-100) and decides win or loss, so a model cannot end or skip a game | Metadata must be validated, with one repair call and then a failed, retryable turn |
+| Running summary returned with each turn | No separate summarising call, so fewer provider requests | The summary quality depends on the model |
+| Per-user generation lock as a lease | A stale generation cannot overwrite a retry, and a crashed turn becomes retryable after 90 s | Needs the deploy check that the function keeps running after the client disconnects |
+| Rate limits in Postgres, fixed windows | No extra service on the free tier | A burst at a window edge can pass twice the limit |
+| `postgres` driver, not Neon's HTTP driver | Generation needs real multi-statement transactions | Pooled connection string on Neon, `prepare: false` |
+| `LLM_PROVIDER=mock` is a real provider | Deterministic E2E and demos with no key. Markers in a decision such as `[mock:lose]` or `[mock:fail-once]` force edge cases | One more adapter to maintain |
+| Evidence check on turning points | Each turning point must quote the article, and the server drops items whose quote is not in it | Some valid turning points are lost to whitespace or translation differences |
+
+Deviations from SPEC.md, all small:
+
+- The error codes are extended: `invalid_credentials`, `forbidden_origin`, `email_taken`, `payload_too_large`, `internal`, and 409 is split into `wrong_round` and `generation_in_progress`. The non-business-leader code is `not_a_business_leader`.
+- `POST /api/stories/:id/retry` takes `{round}`.
+- `turning_points` has two extra columns (`source_wiki_lang`, `source_page_id`) so a cached English fallback remembers its source article. `wiki_cache` has `english_title`.
+- The web app has no `features/*` slices for search, select-language, start, decision and retry, and no `story-setup` widget. Each would have exactly one consumer, and Steiger's `fsd/insignificant-slice` rule rejects that. The code lives in `pages/new-story` and `widgets/story-feed`.
+
+## How AI was used
+
+The code was written with Claude Code, working from SPEC.md. The spec was challenged with questions before any code, then built in gated phases: skeleton, shared contract and auth first, then the API and the web app in parallel against the frozen contract, then E2E. Each phase ended with commands that had to pass, and I re-ran lint, typecheck and tests after each hand-off instead of trusting the reports.
+
+Inside the product, the model writes turning points and story turns, and nothing else. Facts come from Wikipedia on the server, the client sends only IDs, and the player's decision is passed as untrusted text inside `<decision>` tags.
+
+Where AI was wrong, and how it was caught:
+
+- _To be filled in by the author after the manual real-model checks (section 14 of the spec). Nothing here is invented: real-model quality has not been tested yet._
+
+## How results were verified
+
+- 137 API tests and 27 web tests, plus the E2E. The API tests run through the HTTP surface against a real Postgres with a fresh database per file. They cover ownership (404), duplicate decisions (409), retry of failed and stale turns, a client disconnecting mid-stream, and 429 with `Retry-After`. The disconnect test was checked by breaking the behaviour on purpose and watching it fail.
+- The stream parser is tested with the separator split at every byte offset, so `<<<META>>>` never reaches a client.
+- `scripts/demo-stories.mjs` plays full stories against a running api: a win at round 10, a loss with deltas clamped to -20, 12 endless rounds, and `uk` and `pt` stories.
+- A browser run at desktop and 390px width covered register, search, 2 decisions, reload and resume, a mid-stream failure and retry, an interrupted turn, a 429 countdown, win and loss screens, and a Ukrainian story with the English-fallback note.
+- A deliberate wrong import was shown to fail `pnpm lint`.
+
+**Not verified yet:** real OpenRouter or Gemini output, the production deploy (streaming through the rewrite, cookies, client IP, the function surviving a disconnect), the fact-check of turning points for 5 leaders, and the manual prompt-injection checks.
+
+## Known limitations
+
+- English-only UI. Stories can be in `en`, `uk` or `pt`, and quality may vary by language.
+- Free-tier quotas. A provider daily cap (`LLM_DAILY_CAP`) stops generation for everyone when reached.
+- Fixed-window rate limits, which allow a burst at a window edge.
+- Per-IP limits depend on the client IP check in [DEPLOY.md](DEPLOY.md). If no header measures correctly, all users share the register and login limit.
+- No password reset, email verification or OAuth.
+- The Anthropic and OpenAI adapters are stubs behind the same interface.
+
+## What was cut and what comes next
+
+Cut: the Anthropic and OpenAI adapters (interface only). Out of scope by spec: reality-check comparison, OAuth, password reset, email verification, multiplayer, image generation, vector search, a translated UI.
+
+Next: deploy and run the checks in DEPLOY.md, remove the deploy probes, run the real-model manual checks, then add a reality-check comparison.
+
+## Time spent
+
+_To be filled in by the author, including the time spent preparing the spec._
