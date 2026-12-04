@@ -1,0 +1,79 @@
+'use client';
+
+import { LIMITS, SCORING, type Mode, type StoryId } from '@you-are/shared';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { decide } from '@/entities/story';
+import { describeError, type ErrorInfo } from '@/shared/api';
+import { useCountdown } from '@/shared/lib';
+import { ErrorNotice } from '@/shared/ui';
+
+type Props = {
+  storyId: StoryId;
+  mode: Mode;
+  /** The round being answered: the last finished turn. */
+  round: number;
+  /** True while the next turn is being written. */
+  generating: boolean;
+  reload: () => void;
+};
+
+export function DecisionForm({ storyId, mode, round, generating, reload }: Props) {
+  const [text, setText] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<ErrorInfo | null>(null);
+  const waiting = useCountdown(error?.retryAt ?? null) > 0;
+  const decision = text.trim();
+  const locked = generating || pending;
+
+  async function submit(event?: FormEvent) {
+    event?.preventDefault();
+    if (!decision || locked || waiting) return;
+    setPending(true);
+    setError(null);
+    try {
+      await decide(storyId, round, decision);
+      setText('');
+    } catch (caught) {
+      setError(describeError(caught));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) void submit();
+  }
+
+  const label =
+    mode === 'realistic' ? `Decision ${round + 1} of ${SCORING.winRounds}: what do you do?` : 'What do you do?';
+
+  return (
+    <form className="decision" onSubmit={submit} aria-busy={locked}>
+      <label htmlFor="decision">{label}</label>
+      <textarea
+        id="decision"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={onKeyDown}
+        maxLength={LIMITS.decisionChars}
+        rows={4}
+        disabled={locked}
+        placeholder={generating ? 'Wait for the scene to finish…' : 'Describe your decision in your own words.'}
+      />
+      <div className="decision-footer">
+        <span className={text.length >= LIMITS.decisionChars ? 'counter counter-full' : 'counter'} aria-live="polite">
+          {text.length} / {LIMITS.decisionChars}
+        </span>
+        <button type="submit" className="primary" disabled={locked || waiting || !decision}>
+          {generating ? 'Writing…' : pending ? 'Sending…' : 'Decide'}
+        </button>
+      </div>
+      {error && (
+        <ErrorNotice
+          error={error}
+          {...(error.code === 'wrong_round' ? { onRetry: reload, retryLabel: 'Reload story' } : {})}
+        />
+      )}
+    </form>
+  );
+}
