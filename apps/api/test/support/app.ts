@@ -15,8 +15,8 @@ const wikipediaFetch: typeof fetch = async (input) => {
 };
 
 /** Real time plus an offset that tests move, e.g. past a rate-limit window or a lock expiry. */
-export function testClock() {
-  let offsetMs = 0;
+export function testClock(startAt?: Date) {
+  let offsetMs = startAt ? startAt.getTime() - Date.now() : 0;
   return {
     now: () => new Date(Date.now() + offsetMs),
     advance: (ms: number) => {
