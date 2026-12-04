@@ -534,6 +534,10 @@ button:disabled {
   margin: 0;
 }
 
+.chosen button {
+  white-space: nowrap;
+}
+
 .search {
   display: flex;
   flex-direction: column;

@@ -1,6 +1,6 @@
 'use client';
 
-import type { StoryId } from '@you-are/shared';
+import type { Lang, StoryId } from '@you-are/shared';
 import { useEffect, useRef } from 'react';
 import { TurningPointSummary } from '@/entities/leader';
 import { Scorecard } from '@/entities/scorecard';
@@ -28,11 +28,11 @@ function turnLabel(round: number): string {
   return round === 0 ? 'Opening' : `Round ${round}`;
 }
 
-function TurnItem({ turn, session }: { turn: FeedTurn; session: StorySession }) {
+function TurnItem({ turn, lang }: { turn: FeedTurn; lang: Lang }) {
   return (
     <li className="turn">
       <p className="turn-label">{turnLabel(turn.round)}</p>
-      <StoryText text={turn.narrative} lang={session.story.lang} />
+      <StoryText text={turn.narrative} lang={lang} />
       {turn.decision !== null && (
         <p className="turn-decision">
           <span className="turn-decision-label">Your decision</span>
@@ -72,7 +72,7 @@ function StoryView({ storyId, session, reload }: { storyId: StoryId; session: St
 
       <ol className="turns">
         {turns.map((turn) => (
-          <TurnItem key={turn.round} turn={turn} session={session} />
+          <TurnItem key={turn.round} turn={turn} lang={story.lang} />
         ))}
         {stream.phase === 'streaming' && (
           <li className="turn turn-streaming" ref={tailRef} aria-busy="true">
