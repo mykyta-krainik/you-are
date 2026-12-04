@@ -10,3 +10,14 @@ export class DomainError extends Error {
     this.name = 'DomainError';
   }
 }
+
+/** 429 with the seconds until the blocking window ends, sent as `Retry-After`. */
+export class RateLimitedError extends DomainError {
+  constructor(
+    readonly retryAfterSeconds: number,
+    message = 'Too many requests, try again later',
+  ) {
+    super('rate_limited', message);
+    this.name = 'RateLimitedError';
+  }
+}
