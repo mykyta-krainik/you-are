@@ -89,11 +89,14 @@ export function containsEvidence(extract: string, evidence: string): boolean {
   return needle.length >= MIN_EVIDENCE_CHARS && normalizeWhitespace(extract).includes(needle);
 }
 
+const ANY_HEADING = /^=+.*=+$/;
+
+/** Plain-text extracts put one paragraph per line; headings are dropped. */
 function paragraphsOf(extract: string): string[] {
   return extract
-    .split(/\n\s*\n/)
+    .split('\n')
     .map((paragraph) => paragraph.trim())
-    .filter((paragraph) => paragraph !== '' && !TOP_LEVEL_HEADING.test(paragraph));
+    .filter((paragraph) => paragraph !== '' && !ANY_HEADING.test(paragraph));
 }
 
 /**

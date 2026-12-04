@@ -107,4 +107,10 @@ describe('relevantFacts', () => {
   it('falls back to the start of the article when the evidence is missing', () => {
     expect(relevantFacts(extract, 'not in the article at all', 30)).toBe('Lead paragraph.\n\nFar away.');
   });
+
+  it('treats each line of a plain-text extract as a paragraph and skips headings', () => {
+    const lines = ['Lead.', '', '== Career ==', 'Line one.', 'In 2011 she opened a yard.', 'Line three.', 'Line four.'];
+    const facts = relevantFacts(lines.join('\n'), 'she opened a yard', 60);
+    expect(facts).toBe('Lead.\n\nLine one.\n\nIn 2011 she opened a yard.\n\nLine three.');
+  });
 });
