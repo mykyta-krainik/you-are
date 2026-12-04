@@ -20,7 +20,7 @@ export const MOCK_MARKERS = {
   unrepairable: '[mock:unrepairable]',
   /** Waits 200 ms between chunks. */
   slow: '[mock:slow]',
-  /** Streams a few chunks, then never finishes. */
+  /** Streams a few chunks, then never finishes; only the first time this exact decision text is seen, so a retry completes. */
   hang: '[mock:hang]',
 } as const;
 
@@ -48,6 +48,14 @@ const MARKER_PATTERN = /\[mock:[a-z-]+\]/gi;
 
 // Process-wide on purpose: a retry from a fresh server instance must see the earlier failure.
 const failedOnce = new Set<string>();
+const hungOnce = new Set<string>();
+
+/** True the first time `decision` carries `marker` in this process, false on every later call. */
+function firstTime(seen: Set<string>, decision: string | null, marker: MockMarker): boolean {
+  if (decision === null || !hasMarker(decision, marker) || seen.has(decision)) return false;
+  seen.add(decision);
+  return true;
+}
 
 const hasMarker = (decision: string | null, marker: MockMarker) =>
   decision !== null && decision.toLowerCase().includes(MOCK_MARKERS[marker]);
@@ -214,10 +222,8 @@ export function createMockProvider({ delayMs }: { delayMs: number }): LlmProvide
     async *streamTurn(context) {
       const { decision } = context;
       if (hasMarker(decision, 'failEarly')) throw new ProviderError('request_failed', 'mock', 'simulated failure before any text');
-      const failOnce = hasMarker(decision, 'failOnce') && decision !== null && !failedOnce.has(decision);
-      if (failOnce && decision !== null) failedOnce.add(decision);
-      const fails = failOnce || hasMarker(decision, 'fail');
-      const hangs = hasMarker(decision, 'hang');
+      const fails = firstTime(failedOnce, decision, 'failOnce') || hasMarker(decision, 'fail');
+      const hangs = firstTime(hungOnce, decision, 'hang');
       const pause = hasMarker(decision, 'slow') ? SLOW_DELAY_MS : delayMs;
 
       const chunks = mockChunks(rawOutput(context), context.round + (decision?.length ?? 0));

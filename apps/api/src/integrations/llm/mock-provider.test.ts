@@ -147,12 +147,14 @@ describe('mock provider: markers', () => {
     await iterator.return?.();
   });
 
-  it('hang streams a few chunks, then never finishes', async () => {
-    const iterator = mock.streamTurn(context({ decision: `Go ${MOCK_MARKERS.hang}` }))[Symbol.asyncIterator]();
+  it('hang streams a few chunks, then never finishes, and completes on a retry', async () => {
+    const decision = `Go ${MOCK_MARKERS.hang} ${Math.random()}`;
+    const iterator = mock.streamTurn(context({ decision }))[Symbol.asyncIterator]();
     for (let i = 0; i < 3; i++) expect((await iterator.next()).done).toBe(false);
     const pending = Symbol('pending');
     const winner = await Promise.race([iterator.next(), new Promise((r) => setTimeout(() => r(pending), 50))]);
     expect(winner).toBe(pending);
+    expect((await collect(mock.streamTurn(context({ decision })))).join('')).toContain(META_SEPARATOR);
   });
 });
 
