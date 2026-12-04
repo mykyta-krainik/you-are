@@ -7,6 +7,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: ErrorCode,
     message: string,
+    /** From the `Retry-After` header of a 429; null when absent. */
+    readonly retryAfterSeconds: number | null = null,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -15,12 +17,22 @@ export class ApiError extends Error {
 
 type Method = 'GET' | 'POST';
 
+/** `Retry-After` is either delay-seconds or an HTTP date. */
+export function parseRetryAfter(header: string | null, now = Date.now()): number | null {
+  if (header === null || header.trim() === '') return null;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds)) return Math.max(0, Math.ceil(seconds));
+  const at = Date.parse(header);
+  return Number.isNaN(at) ? null : Math.max(0, Math.ceil((at - now) / 1000));
+}
+
 async function toApiError(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null);
   const parsed = ErrorBodySchema.safeParse(body);
+  const retryAfter = parseRetryAfter(response.headers.get('retry-after'));
   return parsed.success
-    ? new ApiError(response.status, parsed.data.code, parsed.data.message)
-    : new ApiError(response.status, 'internal', `Request failed with HTTP ${response.status}`);
+    ? new ApiError(response.status, parsed.data.code, parsed.data.message, retryAfter)
+    : new ApiError(response.status, 'internal', `Request failed with HTTP ${response.status}`, retryAfter);
 }
 
 /** State-changing requests always carry a JSON body, because the API rejects any other content type. */
