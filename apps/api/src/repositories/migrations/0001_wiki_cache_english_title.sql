@@ -1,0 +1,1 @@
+ALTER TABLE "wiki_cache" ADD COLUMN "english_title" text;

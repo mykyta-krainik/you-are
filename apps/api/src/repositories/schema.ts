@@ -65,6 +65,8 @@ export const wikiCache = pgTable(
     title: text('title').notNull(),
     url: text('url').notNull(),
     extract: text('extract').notNull(),
+    /** Title of the linked English article; drives the short-article fallback (SPEC section 9). */
+    englishTitle: text('english_title'),
     fetchedAt: timestamptz('fetched_at').notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.wikiLang, t.pageId] })],

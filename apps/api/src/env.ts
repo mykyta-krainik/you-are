@@ -20,8 +20,12 @@ export type Env = {
   wikiBaseUrlOverride: string | null;
   /** Request header that carries the client IP behind a proxy; null means the socket address. */
   clientIpHeader: string | null;
+  logLevel: LogLevel;
   llm: { primary: LlmTarget; fallback: LlmTarget | null };
 };
+
+const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
 
 const ProviderSchema = z.enum(LLM_PROVIDERS);
 const CapSchema = z.coerce.number().int().positive();
@@ -29,6 +33,7 @@ const CapSchema = z.coerce.number().int().positive();
 const RawEnvSchema = z.object({
   NODE_ENV: z.string().optional(),
   PORT: z.coerce.number().int().positive().default(4000),
+  LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   DATABASE_URL: z.url(),
   APP_ORIGIN: z.url(),
   WIKI_USER_AGENT: z.string().min(1),
@@ -111,6 +116,7 @@ export function loadEnv(source: Record<string, string | undefined>): Env {
     wikiUserAgent: raw.WIKI_USER_AGENT,
     wikiBaseUrlOverride: raw.WIKI_BASE_URL_OVERRIDE?.replace(/\/+$/, '') ?? null,
     clientIpHeader: raw.CLIENT_IP_HEADER ?? null,
+    logLevel: raw.LOG_LEVEL,
     llm: { primary, fallback },
   };
 }

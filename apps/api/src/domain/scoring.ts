@@ -39,3 +39,19 @@ export function applyDeltas(scores: Scores, proposed: ProposedDeltas, round: num
   const status: StoryStatus = lost ? 'lost' : round >= SCORING.winRounds ? 'won' : 'active';
   return { scores: next, deltas, status };
 }
+
+export type Scorecard = { mode: 'realistic'; scores: Scores } | { mode: 'endless'; scores: null };
+
+/**
+ * The story's totals after a turn. Endless stories have no scores and never end; the
+ * realistic opening (no deltas requested) leaves the scores as they are.
+ */
+export function settleRound(
+  card: Scorecard,
+  proposed: ProposedDeltas | null,
+  round: number,
+): { scores: Scores | null; deltas: ScoreDeltas | null; status: StoryStatus } {
+  if (card.mode === 'endless') return { scores: null, deltas: null, status: 'active' };
+  if (!proposed) return { scores: card.scores, deltas: null, status: 'active' };
+  return applyDeltas(card.scores, proposed, round);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyDeltas, START_SCORES } from './scoring';
+import { applyDeltas, settleRound, START_SCORES } from './scoring';
 
 const scores = (cash: number, morale: number, reputation: number) => ({ cash, morale, reputation });
 
@@ -42,5 +42,29 @@ describe('applyDeltas', () => {
 
   it('loses when the 10th decision also drops a score to 10', () => {
     expect(applyDeltas(scores(50, 50, 25), { cash: 5, morale: 5, reputation: -15 }, 10).status).toBe('lost');
+  });
+});
+
+describe('settleRound', () => {
+  const crash = { cash: -20, morale: -20, reputation: -20 };
+
+  it('never ends or scores an endless story', () => {
+    expect(settleRound({ mode: 'endless', scores: null }, crash, 50)).toEqual({
+      scores: null,
+      deltas: null,
+      status: 'active',
+    });
+  });
+
+  it('leaves realistic scores alone when no deltas were requested', () => {
+    expect(settleRound({ mode: 'realistic', scores: START_SCORES }, null, 0)).toEqual({
+      scores: START_SCORES,
+      deltas: null,
+      status: 'active',
+    });
+  });
+
+  it('applies realistic deltas', () => {
+    expect(settleRound({ mode: 'realistic', scores: scores(25, 50, 50) }, crash, 2).status).toBe('lost');
   });
 });

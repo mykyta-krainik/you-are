@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ERROR_STATUS, type ErrorBody } from '@you-are/shared';
 import { z } from 'zod';
-import { DomainError } from '../domain/errors';
+import { DomainError, RateLimitedError } from '../domain/errors';
 
 /** The one place where any thrown value becomes a public `{code, message}`. */
 export function toErrorBody(error: unknown): ErrorBody {
@@ -22,5 +22,6 @@ export function sendError(reply: FastifyReply, body: ErrorBody) {
 export function handleError(error: unknown, request: FastifyRequest, reply: FastifyReply) {
   const body = toErrorBody(error);
   if (body.code === 'internal') request.log.error({ err: error }, 'unhandled error');
+  if (error instanceof RateLimitedError) reply.header('retry-after', String(error.retryAfterSeconds));
   return sendError(reply, body);
 }

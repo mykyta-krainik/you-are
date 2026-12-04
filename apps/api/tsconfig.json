@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["src", "scripts", "api", "drizzle.config.ts"]
+  "include": ["src", "scripts", "api", "test", "drizzle.config.ts", "vitest.config.ts"]
 }
