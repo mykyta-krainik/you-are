@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+minimumReleaseAgeExclude:
+  - eslint-import-resolver-typescript@4.4.6
+allowBuilds:
+  esbuild: true

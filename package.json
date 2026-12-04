@@ -1,0 +1,21 @@
+{
+  "name": "you-are",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @you-are/api --filter @you-are/web run dev",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "db:up": "docker compose up -d --wait db",
+    "db:migrate": "pnpm --filter @you-are/api run db:migrate",
+    "db:generate": "pnpm --filter @you-are/api run db:generate"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}
