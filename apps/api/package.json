@@ -13,8 +13,11 @@
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.130",
     "@fastify/cookie": "^11.1.5",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
     "@you-are/shared": "workspace:*",
+    "ai": "^7.0.188",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "postgres": "^3.4.10",
