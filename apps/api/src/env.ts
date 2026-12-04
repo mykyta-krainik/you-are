@@ -1,13 +1,12 @@
 import { z } from 'zod';
+import {
+  LLM_PROVIDERS,
+  type LlmProviderName,
+  type ProviderTarget,
+  type RemoteProviderName,
+} from './integrations/llm/provider';
 
-export const LLM_PROVIDERS = ['openrouter', 'gemini', 'anthropic', 'openai', 'mock'] as const;
-export type LlmProvider = (typeof LLM_PROVIDERS)[number];
-
-type RemoteProvider = Exclude<LlmProvider, 'mock'>;
-
-export type LlmTarget =
-  | { provider: 'mock'; dailyCap: number }
-  | { provider: RemoteProvider; model: string; apiKey: string; dailyCap: number };
+export type LlmTarget = ProviderTarget & { dailyCap: number };
 
 export type Env = {
   port: number;
@@ -17,6 +16,10 @@ export type Env = {
   /** Secure cookies whenever the web app is served over https. */
   cookieSecure: boolean;
   wikiUserAgent: string;
+  /** Dev and test only; rejected when NODE_ENV is production. */
+  wikiBaseUrlOverride: string | null;
+  /** Request header that carries the client IP behind a proxy; null means the socket address. */
+  clientIpHeader: string | null;
   llm: { primary: LlmTarget; fallback: LlmTarget | null };
 };
 
@@ -24,16 +27,24 @@ const ProviderSchema = z.enum(LLM_PROVIDERS);
 const CapSchema = z.coerce.number().int().positive();
 
 const RawEnvSchema = z.object({
+  NODE_ENV: z.string().optional(),
   PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.url(),
   APP_ORIGIN: z.url(),
   WIKI_USER_AGENT: z.string().min(1),
+  WIKI_BASE_URL_OVERRIDE: z.url().optional(),
+  CLIENT_IP_HEADER: z
+    .string()
+    .regex(/^[a-z0-9-]+$/i)
+    .transform((name) => name.toLowerCase())
+    .optional(),
   LLM_PROVIDER: ProviderSchema,
   LLM_MODEL: z.string().optional(),
   LLM_DAILY_CAP: CapSchema,
   LLM_FALLBACK_PROVIDER: ProviderSchema.optional(),
   LLM_FALLBACK_MODEL: z.string().optional(),
   LLM_FALLBACK_DAILY_CAP: CapSchema.optional(),
+  MOCK_LLM_DELAY_MS: z.coerce.number().int().min(0).default(15),
   OPENROUTER_API_KEY: z.string().optional(),
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
@@ -45,7 +56,7 @@ const API_KEY_VAR = {
   gemini: 'GOOGLE_GENERATIVE_AI_API_KEY',
   anthropic: 'ANTHROPIC_API_KEY',
   openai: 'OPENAI_API_KEY',
-} as const satisfies Record<RemoteProvider, keyof z.infer<typeof RawEnvSchema>>;
+} as const satisfies Record<RemoteProviderName, keyof z.infer<typeof RawEnvSchema>>;
 
 /** Parses process.env once at startup. Throws with every problem listed; never echoes values. */
 export function loadEnv(source: Record<string, string | undefined>): Env {
@@ -58,12 +69,12 @@ export function loadEnv(source: Record<string, string | undefined>): Env {
   const problems: string[] = [];
 
   const toTarget = (
-    provider: LlmProvider,
+    provider: LlmProviderName,
     model: string | undefined,
     dailyCap: number,
     modelVar: string,
   ): LlmTarget | null => {
-    if (provider === 'mock') return { provider, dailyCap };
+    if (provider === 'mock') return { provider, delayMs: raw.MOCK_LLM_DELAY_MS, dailyCap };
     const keyVar = API_KEY_VAR[provider];
     const apiKey = raw[keyVar];
     if (!model) problems.push(`${modelVar} is required when the provider is ${provider}`);
@@ -80,6 +91,12 @@ export function loadEnv(source: Record<string, string | undefined>): Env {
         'LLM_FALLBACK_MODEL',
       )
     : null;
+  if (fallback && fallback.provider === primary?.provider) {
+    problems.push('LLM_FALLBACK_PROVIDER must differ from LLM_PROVIDER');
+  }
+  if (raw.WIKI_BASE_URL_OVERRIDE && raw.NODE_ENV === 'production') {
+    problems.push('WIKI_BASE_URL_OVERRIDE is for local runs only and is not allowed in production');
+  }
 
   if (!primary || problems.length > 0) {
     throw new Error(`Invalid environment:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
@@ -92,6 +109,8 @@ export function loadEnv(source: Record<string, string | undefined>): Env {
     appOrigin,
     cookieSecure: appOrigin.startsWith('https:'),
     wikiUserAgent: raw.WIKI_USER_AGENT,
+    wikiBaseUrlOverride: raw.WIKI_BASE_URL_OVERRIDE?.replace(/\/+$/, '') ?? null,
+    clientIpHeader: raw.CLIENT_IP_HEADER ?? null,
     llm: { primary, fallback },
   };
 }
