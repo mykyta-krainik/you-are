@@ -39,9 +39,9 @@ const INTERRUPTED: TurnFailure = {
   message: 'This turn was interrupted or is still being written. Retry in a moment if it does not appear.',
   retryable: true,
 };
-const FAILED: TurnFailure = { message: 'This turn could not be written.', retryable: true };
+const FAILED: TurnFailure = { message: 'This turn could not be written. Retry to write it again.', retryable: true };
 const DISCONNECTED: TurnFailure = {
-  message: 'The connection closed before the turn finished.',
+  message: 'The connection closed before the turn finished. Retry to write it again.',
   retryable: true,
 };
 
