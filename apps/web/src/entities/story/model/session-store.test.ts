@@ -85,6 +85,19 @@ describe('story session store', () => {
     expect(getSession(id)).toBe(before);
   });
 
+  it('forgets a story the server no longer shows to this account', async () => {
+    const id = StoryIdSchema.parse('44444444-4444-4444-8444-444444444444');
+    serve({ [`GET /api/stories/${id}`]: () => Response.json(storyJson(id, [doneTurn])) });
+    await loadStory(id);
+    expect(getSession(id)).toBeDefined();
+
+    serve({
+      [`GET /api/stories/${id}`]: () => Response.json({ code: 'not_found', message: 'Not found' }, { status: 404 }),
+    });
+    await expect(loadStory(id)).rejects.toMatchObject({ code: 'not_found' });
+    expect(getSession(id)).toBeUndefined();
+  });
+
   it('starts a story and streams its opening into the session', async () => {
     const id = StoryIdSchema.parse('33333333-3333-4333-8333-333333333333');
     const generating = { ...doneTurn, status: 'generating', narrative: null };

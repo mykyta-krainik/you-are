@@ -10,12 +10,16 @@ import { reduceSession, sessionFromResponse, type SessionAction, type StorySessi
 const sessions = new Map<StoryId, StorySession>();
 const listeners = new Set<() => void>();
 
+function notify(): void {
+  for (const listener of listeners) listener();
+}
+
 function dispatch(id: StoryId, action: SessionAction): void {
   const current = sessions.get(id);
   if (current) sessions.set(id, reduceSession(current, action));
   else if (action.type === 'loaded') sessions.set(id, sessionFromResponse(action.response));
   else return;
-  for (const listener of listeners) listener();
+  notify();
 }
 
 export function getSession(id: StoryId): StorySession | undefined {
@@ -27,8 +31,14 @@ export function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/** A story the server reports as not found is dropped, so another account signed in later cannot see it. */
 export async function loadStory(id: StoryId): Promise<void> {
-  dispatch(id, { type: 'loaded', response: await getStory(id) });
+  try {
+    dispatch(id, { type: 'loaded', response: await getStory(id) });
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'not_found' && sessions.delete(id)) notify();
+    throw error;
+  }
 }
 
 async function pipe(id: StoryId, events: AsyncIterable<StreamEvent>): Promise<void> {
