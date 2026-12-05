@@ -67,7 +67,7 @@ const PAIRS = [
   ['ink', 'surface', 'Text on inputs', 4.5],
   ['muted', 'page', 'Labels, footnote, counter, input rule', 4.5],
   ['muted', 'surface', 'Placeholder text', 4.5],
-  ['ink', 'brass-wash', 'The lit decision', 4.5],
+  ['lit-ink', 'brass-wash', 'The lit decision', 4.5],
   ['brass-ink', 'brass', 'Decide button', 4.5],
   ['gain', 'page', 'Ledger gain (+n)', 4.5],
   ['loss', 'page', 'Ledger loss and errors (−n)', 4.5],

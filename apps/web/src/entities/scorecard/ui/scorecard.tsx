@@ -8,6 +8,7 @@ type Props = {
   compact?: boolean;
 };
 
+/** The ledger: each score with its last-round change, read aloud as "Cash 51, up 5". */
 export function Scorecard({ scores, deltas = null, compact = false }: Props) {
   const rows = scorecardRows(scores, deltas);
 
@@ -30,14 +31,15 @@ export function Scorecard({ scores, deltas = null, compact = false }: Props) {
           <dt>{row.label}</dt>
           <dd>
             <span className="score-value">{row.value}</span>
+            {row.atRisk && <span className="visually-hidden">, at risk</span>}
             {row.change && (
-              <span className={`score-change score-${row.change.trend}`} title="Change in the last round">
-                {row.change.text}
-              </span>
+              <>
+                <span className={`score-change score-${row.change.trend}`} aria-hidden="true">
+                  {row.change.text}
+                </span>
+                <span className="visually-hidden">, {row.change.spoken}</span>
+              </>
             )}
-            <span className="score-bar" aria-hidden="true">
-              <span style={{ width: `${row.percent}%` }} />
-            </span>
           </dd>
         </div>
       ))}

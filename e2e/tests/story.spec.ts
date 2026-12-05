@@ -12,9 +12,9 @@ async function registerFreshUser(page: Page) {
   await expect(page.getByRole('heading', { name: 'My stories' })).toBeVisible();
 }
 
-/** A decision as the feed shows it, under its "Your decision" label; the next scene may quote it too. */
+/** A decision as the feed shows it, after its "Your decision:" label for screen readers; the next scene may quote it too. */
 function shownDecision(page: Page, decision: string) {
-  return page.getByText(`Your decision${decision}`);
+  return page.getByText(`Your decision: ${decision}`);
 }
 
 async function chooseLeader(page: Page, name: string) {

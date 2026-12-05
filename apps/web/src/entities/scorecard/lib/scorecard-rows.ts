@@ -6,20 +6,18 @@ export type ScoreRow = {
   name: ScoreName;
   label: string;
   value: number;
-  /** Bar fill from 0 to 100. */
-  percent: number;
   /** Last round's change; null when there is none to show (round 0, or the summary). */
-  change: { delta: number; text: string; trend: Trend } | null;
+  change: { delta: number; text: string; spoken: string; trend: Trend } | null;
   /** A single worst-case round could take this score to the loss threshold. */
   atRisk: boolean;
 };
 
-const LABELS: Record<ScoreName, string> = { cash: 'Cash', morale: 'Morale', reputation: 'Reputation' };
+export const SCORE_LABELS: Record<ScoreName, string> = { cash: 'Cash', morale: 'Morale', reputation: 'Reputation' };
 
 function describeChange(delta: number): NonNullable<ScoreRow['change']> {
-  if (delta > 0) return { delta, text: `+${delta}`, trend: 'up' };
-  if (delta < 0) return { delta, text: `−${-delta}`, trend: 'down' };
-  return { delta, text: '±0', trend: 'flat' };
+  if (delta > 0) return { delta, text: `+${delta}`, spoken: `up ${delta}`, trend: 'up' };
+  if (delta < 0) return { delta, text: `−${-delta}`, spoken: `down ${-delta}`, trend: 'down' };
+  return { delta, text: '±0', spoken: 'no change', trend: 'flat' };
 }
 
 export function scorecardRows(scores: Scores, deltas: ScoreDeltas | null): ScoreRow[] {
@@ -27,9 +25,8 @@ export function scorecardRows(scores: Scores, deltas: ScoreDeltas | null): Score
     const value = scores[name];
     return {
       name,
-      label: LABELS[name],
+      label: SCORE_LABELS[name],
       value,
-      percent: ((value - SCORING.min) / (SCORING.max - SCORING.min)) * 100,
       change: deltas ? describeChange(deltas[name]) : null,
       atRisk: value - SCORING.deltaCap <= SCORING.lossThreshold,
     };

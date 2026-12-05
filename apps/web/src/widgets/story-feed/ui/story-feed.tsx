@@ -28,15 +28,16 @@ function turnLabel(round: number): string {
   return round === 0 ? 'Opening' : `Round ${round}`;
 }
 
-function TurnItem({ turn, lang }: { turn: FeedTurn; lang: Lang }) {
+/** `fresh` marks the decision that was just sent, so its light sweeps in once. */
+function TurnItem({ turn, lang, fresh }: { turn: FeedTurn; lang: Lang; fresh: boolean }) {
   return (
     <li className="turn">
       <p className="turn-label">{turnLabel(turn.round)}</p>
       <StoryText text={turn.narrative} lang={lang} />
       {turn.decision !== null && (
         <p className="turn-decision">
-          <span className="turn-decision-label">Your decision</span>
-          {turn.decision}
+          <span className="visually-hidden">Your decision: </span>
+          <span className={fresh ? 'lit lit-fresh' : 'lit'}>{turn.decision}</span>
         </p>
       )}
     </li>
@@ -50,18 +51,19 @@ function StoryView({ storyId, session, reload }: { storyId: StoryId; session: St
   const tailRef = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
-    if (streamingRound !== null) tailRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (streamingRound === null) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    tailRef.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
   }, [streamingRound]);
 
   return (
     <article className="story">
       <header className="story-header">
-        <p className="story-meta">
-          {MODE_NAMES[story.mode]} mode · Story in {LANG_NAMES[story.lang]}
-        </p>
         <h1>{story.leaderName}</h1>
         <TurningPointSummary turningPoint={story.turningPoint} lang={story.lang} />
-        <StorySource story={story} />
+        <p className="story-note">
+          {MODE_NAMES[story.mode]} mode, written in {LANG_NAMES[story.lang]}. <StorySource story={story} />
+        </p>
       </header>
 
       {story.mode === 'realistic' && story.status === 'active' && (
@@ -72,7 +74,7 @@ function StoryView({ storyId, session, reload }: { storyId: StoryId; session: St
 
       <ol className="turns">
         {turns.map((turn) => (
-          <TurnItem key={turn.round} turn={turn} lang={story.lang} />
+          <TurnItem key={turn.round} turn={turn} lang={story.lang} fresh={turn.round + 1 === streamingRound} />
         ))}
         {stream.phase === 'streaming' && (
           <li className="turn turn-streaming" ref={tailRef} aria-busy="true">
