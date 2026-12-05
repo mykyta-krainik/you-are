@@ -1,5 +1,5 @@
-import { cn } from 'cn';
 import type { ComponentProps } from 'react';
+import { cn } from '@/shared/lib/utils';
 
 /** An error in the flow: a loss-red rule at the left, the message in ink, an optional action at the end. */
 function Alert({ className, ...props }: ComponentProps<'div'>) {

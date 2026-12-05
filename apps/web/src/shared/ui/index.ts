@@ -6,6 +6,7 @@ export { Input } from './input';
 export { Label } from './label';
 export { RadioGroup, RadioGroupChoice } from './radio-group';
 export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select';
+export { SelectPlaceholder } from './select-placeholder';
 export { Skeleton } from './skeleton';
 export { Textarea } from './textarea';
 export { THEME_SCRIPT } from './theme-script';

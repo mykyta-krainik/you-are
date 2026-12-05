@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import { cn } from 'cn';
 import type { ComponentProps } from 'react';
+import { cn } from '@/shared/lib/utils';
 
 /** A quiet pill: the frame is a hairline, colour only repeats what the text already says. */
 const badgeVariants = cva(

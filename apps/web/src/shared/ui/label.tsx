@@ -1,5 +1,5 @@
-import { cn } from 'cn';
 import type { ComponentProps } from 'react';
+import { cn } from '@/shared/lib/utils';
 
 /** Stacks its text over a control it wraps; on its own it names a control through `htmlFor`. */
 function Label({ className, ...props }: ComponentProps<'label'>) {

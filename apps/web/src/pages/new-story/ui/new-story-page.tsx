@@ -1,11 +1,11 @@
 'use client';
 
 import type { StoryId } from '@you-are/shared';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SignedIn } from '@/features/auth';
 import { ROUTES } from '@/shared/config';
 import { StoryFeed } from '@/widgets/story-feed';
-import { StorySetup } from './story-setup';
+import { preloadLanguageSelect, StorySetup } from './story-setup';
 
 /**
  * Once the story starts, its opening streams in place and the address becomes the story's own,
@@ -13,6 +13,7 @@ import { StorySetup } from './story-setup';
  */
 export function NewStoryPage() {
   const [storyId, setStoryId] = useState<StoryId | null>(null);
+  useEffect(preloadLanguageSelect, []);
 
   function onStarted(id: StoryId) {
     window.history.replaceState(null, '', ROUTES.story(id));

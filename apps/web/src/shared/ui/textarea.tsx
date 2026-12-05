@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import { cn } from 'cn';
 import type { ComponentProps } from 'react';
+import { cn } from '@/shared/lib/utils';
 
 /** `ruled` is the decision box on the story page: a ruled line in the flow, not a form card. */
 const textareaVariants = cva('min-h-11 w-full font-normal placeholder:text-muted-foreground disabled:cursor-not-allowed', {

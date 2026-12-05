@@ -1,8 +1,9 @@
 'use client';
 
 import { Select as SelectPrimitive } from '@base-ui/react/select';
-import { cn } from 'cn';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
+import { cn, type WithStringClassName } from '@/shared/lib/utils';
+import { selectTriggerClassName } from './select-placeholder';
 
 const Select = SelectPrimitive.Root;
 
@@ -10,14 +11,11 @@ function SelectValue(props: SelectPrimitive.Value.Props) {
   return <SelectPrimitive.Value data-slot="select-value" {...props} />;
 }
 
-function SelectTrigger({ className, children, ...props }: SelectPrimitive.Trigger.Props) {
+function SelectTrigger({ className, children, ...props }: WithStringClassName<SelectPrimitive.Trigger.Props>) {
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
-      className={cn(
-        'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 py-2 text-left font-normal text-foreground select-none disabled:cursor-not-allowed disabled:opacity-60',
-        className,
-      )}
+      className={cn(selectTriggerClassName, className)}
       {...props}
     >
       {children}
@@ -29,7 +27,7 @@ function SelectTrigger({ className, children, ...props }: SelectPrimitive.Trigge
 }
 
 /** On a touch screen the list opens under the trigger with 44px rows; with a mouse it lines up over it. */
-function SelectContent({ className, children, ...props }: SelectPrimitive.Popup.Props) {
+function SelectContent({ className, children, ...props }: WithStringClassName<SelectPrimitive.Popup.Props>) {
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner sideOffset={4} className="z-50">
@@ -48,7 +46,7 @@ function SelectContent({ className, children, ...props }: SelectPrimitive.Popup.
   );
 }
 
-function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Props) {
+function SelectItem({ className, children, ...props }: WithStringClassName<SelectPrimitive.Item.Props>) {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"

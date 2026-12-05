@@ -1,7 +1,7 @@
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
-import { cn } from 'cn';
 import type { ComponentProps } from 'react';
+import { cn } from '@/shared/lib/utils';
 
 /**
  * A list item's frame. Render it as the link or the button the whole item stands for:

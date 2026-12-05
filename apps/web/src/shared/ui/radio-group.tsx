@@ -2,11 +2,11 @@
 
 import { Radio as RadioPrimitive } from '@base-ui/react/radio';
 import { RadioGroup as RadioGroupPrimitive } from '@base-ui/react/radio-group';
-import { cn } from 'cn';
 import type { ReactNode } from 'react';
+import { cn, type WithStringClassName } from '@/shared/lib/utils';
 
 /** Arrow keys move the choice, as with native radios. Render it as a `<fieldset>` to name it with a `<legend>`. */
-function RadioGroup<Value>({ className, ...props }: RadioGroupPrimitive.Props<Value>) {
+function RadioGroup<Value>({ className, ...props }: WithStringClassName<RadioGroupPrimitive.Props<Value>>) {
   return (
     <RadioGroupPrimitive
       data-slot="radio-group"
@@ -17,7 +17,7 @@ function RadioGroup<Value>({ className, ...props }: RadioGroupPrimitive.Props<Va
 }
 
 /** The dot is ink, not brass: brass stays with the player's words and the primary action. */
-function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
+function RadioGroupItem({ className, ...props }: WithStringClassName<RadioPrimitive.Root.Props>) {
   return (
     <RadioPrimitive.Root
       data-slot="radio-group-item"
@@ -33,7 +33,7 @@ function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
 }
 
 /** A whole-row choice: the radio and its text in one framed label, the frame thickening when chosen. */
-function RadioGroupChoice({ children, ...props }: RadioPrimitive.Root.Props & { children: ReactNode }) {
+function RadioGroupChoice({ children, ...props }: Omit<RadioPrimitive.Root.Props, 'className'> & { children: ReactNode }) {
   return (
     <label
       data-slot="radio-group-choice"
