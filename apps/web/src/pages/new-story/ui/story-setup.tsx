@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { getTurningPoints, type LeaderCandidate, type TurningPointsResponse } from '@/entities/leader';
 import { describeError, type ErrorInfo } from '@/shared/api';
 import { LANG_NAMES } from '@/shared/config';
-import { ErrorNotice } from '@/shared/ui';
+import { Button, ErrorNotice, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui';
 import { LeaderSearch } from './leader-search';
 import { TurningPointPicker } from './turning-point-picker';
 
@@ -15,6 +15,8 @@ type TurningPointsState =
   | { status: 'failed'; error: ErrorInfo };
 
 type Choice = { candidate: LeaderCandidate; lang: Lang; turningPoints: TurningPointsState };
+
+const LANG_ITEMS = LANGS.map((value) => ({ value, label: LANG_NAMES[value] }));
 
 /** Language, leader, turning point and mode, in that order. */
 export function StorySetup({ onStarted }: { onStarted: (id: StoryId) => void }) {
@@ -39,20 +41,22 @@ export function StorySetup({ onStarted }: { onStarted: (id: StoryId) => void }) 
       <h1>New story</h1>
 
       <section className="setup-step">
-        <label htmlFor="lang">Story language</label>
-        <select
-          id="lang"
-          value={lang}
-          disabled={choice !== null}
-          onChange={(event) => setLang(LANGS.find((value) => value === event.target.value) ?? 'en')}
-        >
-          {LANGS.map((value) => (
-            <option key={value} value={value}>
-              {LANG_NAMES[value]}
-            </option>
-          ))}
-        </select>
-        <p className="choice-hint">The story is written in this language. The interface stays in English.</p>
+        <Label htmlFor="lang">Story language</Label>
+        <Select items={LANG_ITEMS} value={lang} onValueChange={(value) => value && setLang(value)} disabled={choice !== null}>
+          <SelectTrigger id="lang" aria-describedby="lang-hint">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LANG_ITEMS.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p id="lang-hint" className="hint">
+          The story is written in this language. The interface stays in English.
+        </p>
       </section>
 
       {choice === null ? (
@@ -63,9 +67,9 @@ export function StorySetup({ onStarted }: { onStarted: (id: StoryId) => void }) 
             <p>
               <strong lang={choice.candidate.wikiLang}>{choice.candidate.title}</strong>
             </p>
-            <button type="button" onClick={() => setChoice(null)}>
+            <Button variant="outline" onClick={() => setChoice(null)}>
               Choose someone else
-            </button>
+            </Button>
           </section>
           {choice.turningPoints.status === 'loading' && (
             <p className="muted" aria-live="polite">

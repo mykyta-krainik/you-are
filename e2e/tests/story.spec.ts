@@ -18,9 +18,27 @@ function shownDecision(page: Page, decision: string) {
   return page.getByText(`Your decision: ${decision}`);
 }
 
+/** Picks Ukrainian from the keyboard and English back with the pointer, so both ways are covered. */
+async function chooseEnglish(page: Page) {
+  const language = page.getByRole('combobox', { name: 'Story language' });
+  await expect(language).toHaveText('English');
+  await language.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('listbox')).toBeHidden();
+  await expect(language).toHaveText('Ukrainian');
+  await expect(language).toBeFocused();
+
+  await language.click();
+  await page.getByRole('option', { name: 'English' }).click();
+  await expect(language).toHaveText('English');
+}
+
 async function chooseLeader(page: Page, name: string) {
   await page.getByRole('main').getByRole('link', { name: 'New story' }).click();
-  await page.getByLabel('Story language').selectOption({ label: 'English' });
+  await chooseEnglish(page);
   await page.getByRole('searchbox', { name: 'Business leader' }).fill(name);
   await page.getByRole('button', { name: 'Search' }).click();
   await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
@@ -31,12 +49,16 @@ test('register, start a story, make 2 decisions, reload and resume', async ({ pa
   await expect(page.getByText(/^No stories yet/)).toBeVisible();
 
   await chooseLeader(page, 'Marta Kovalenko');
-  const turningPoints = page.getByRole('group', { name: 'Pick a turning point' }).getByRole('radio');
+  const turningPoints = page.getByRole('radiogroup', { name: 'Pick a turning point' }).getByRole('radio');
   await expect(turningPoints.first()).toBeVisible({ timeout: 60_000 });
   expect(await turningPoints.count()).toBeGreaterThanOrEqual(2);
   expect(await turningPoints.count()).toBeLessThanOrEqual(3);
   await turningPoints.first().check();
-  await page.getByRole('radio', { name: /^Realistic/ }).check();
+  // The arrow keys move the choice, as with native radios.
+  await page.keyboard.press('ArrowDown');
+  await expect(turningPoints.nth(1)).toBeChecked();
+  await expect(turningPoints.first()).not.toBeChecked();
+  await page.getByRole('radiogroup', { name: 'Mode' }).getByRole('radio', { name: /^Realistic/ }).check();
   await page.getByRole('button', { name: 'Start the story' }).click();
 
   await expect(page).toHaveURL(STORY_URL);

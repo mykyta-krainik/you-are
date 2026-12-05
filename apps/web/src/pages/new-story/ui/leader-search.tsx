@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { searchLeaders, type LeaderCandidate } from '@/entities/leader';
 import { describeError, type ErrorInfo } from '@/shared/api';
 import { LANG_NAMES } from '@/shared/config';
-import { ErrorNotice } from '@/shared/ui';
+import { Badge, Button, Card, CardDescription, CardTitle, ErrorNotice, Input, Label } from '@/shared/ui';
 
 type SearchState =
   | { status: 'idle' }
@@ -34,11 +34,11 @@ export function LeaderSearch({ lang, onChoose }: Props) {
   return (
     <section className="setup-step" aria-labelledby="leader-label">
       <form className="search" onSubmit={search}>
-        <label id="leader-label" htmlFor="leader">
+        <Label id="leader-label" htmlFor="leader">
           Business leader
-        </label>
+        </Label>
         <div className="search-row">
-          <input
+          <Input
             id="leader"
             type="search"
             value={query}
@@ -48,9 +48,9 @@ export function LeaderSearch({ lang, onChoose }: Props) {
             autoComplete="off"
             required
           />
-          <button type="submit" disabled={state.status === 'loading' || !query.trim()}>
+          <Button type="submit" variant="outline" disabled={state.status === 'loading' || !query.trim()}>
             {state.status === 'loading' ? 'Searching…' : 'Search'}
-          </button>
+          </Button>
         </div>
       </form>
 
@@ -71,19 +71,17 @@ function Candidates({ lang, query, candidates, onChoose }: Props & { query: stri
       <p className="muted">Choose the right person:</p>
       <ul className="candidates">
         {candidates.map((candidate) => (
-          <li key={`${candidate.wikiLang}:${candidate.pageId}`} className="candidate">
-            <button type="button" onClick={() => onChoose(candidate)}>
-              <strong lang={candidate.wikiLang}>{candidate.title}</strong>
-              <span lang={candidate.wikiLang}>{candidate.snippet}</span>
-            </button>
-            <span className="candidate-links">
-              {candidate.wikiLang !== lang && (
-                <span className="badge">{LANG_NAMES[candidate.wikiLang]} Wikipedia</span>
-              )}
+          <li key={`${candidate.wikiLang}:${candidate.pageId}`}>
+            <Card render={<button type="button" onClick={() => onChoose(candidate)} />}>
+              <CardTitle lang={candidate.wikiLang}>{candidate.title}</CardTitle>
+              <CardDescription lang={candidate.wikiLang}>{candidate.snippet}</CardDescription>
+            </Card>
+            <p className="candidate-links">
+              {candidate.wikiLang !== lang && <Badge>{LANG_NAMES[candidate.wikiLang]} Wikipedia</Badge>}
               <a href={candidate.url} target="_blank" rel="noreferrer">
                 Open on Wikipedia
               </a>
-            </span>
+            </p>
           </li>
         ))}
       </ul>
