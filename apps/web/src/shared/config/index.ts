@@ -6,7 +6,6 @@ export const ROUTES = {
   stories: '/stories',
   newStory: '/stories/new',
   story: (id: string) => `/stories/${id}`,
-  streamProbe: '/dev/stream',
 } as const;
 
 export const LANG_NAMES: Record<Lang, string> = {
