@@ -15,9 +15,10 @@ The tokens live in `src/app/styles/globals.css` and follow the system theme thro
 | `--line` | `#c5d0ce` | `#2a3e46` | Hairlines (decorative) |
 | `--ink` | `#14262d` | `#dce5e3` | Text |
 | `--muted` | `#4a5d62` | `#9db0b3` | Labels, footnotes, the decision input's rule |
-| `--brass` | `#c9a24b` | `#c9a24b` | The **Decide** fill |
-| `--brass-ink` | `#14262d` | `#0f1b21` | Text on brass |
-| `--brass-wash` | brass at 32% | brass at 16% | Behind the player's decisions |
+| `--brass` | `#6f5210` | `#c9a24b` | The primary button fill (**Decide**, **New story**). Light uses a deep brass so white text passes. |
+| `--brass-ink` | `#ffffff` | `#0f1b21` | Text on brass: white on light, night ink on dark |
+| `--brass-off`, `--brass-off-ink` | `#9c8a5e`, `#ffffff` | `#7f6c3a`, `#0f1b21` | A disabled primary: the fill fades toward the page, the text keeps its colour |
+| `--brass-wash` | `#c9a24b` at 32% | `#c9a24b` at 16% | Behind the player's decisions |
 | `--lit-ink` | `#14262d` | `#f2e7c9` | The player's decisions on the wash |
 | `--ring` | `#6f5210` | `#c9a24b` | The focus ring |
 | `--gain`, `--loss` | `#2d6a4f`, `#a3392b` | `#7fb89a`, `#e0705f` | Ledger changes and errors |
@@ -31,7 +32,8 @@ WCAG contrast ratios, from `node scripts/contrast.mjs` (it reads the stylesheet 
 | `--muted` on `--page`, labels and footnote | 6.09 | 7.75 | 4.5 |
 | `--muted` on `--surface`, placeholders | 6.92 | 6.89 | 4.5 |
 | `--lit-ink` on `--brass-wash`, the lit decision | 10.96 | 10.84 | 4.5 |
-| `--brass-ink` on `--brass`, the **Decide** button | 6.51 | 7.30 | 4.5 |
+| `--brass-ink` on `--brass`, primary buttons | 7.27 | 7.30 | 4.5 |
+| `--brass-off-ink` on `--brass-off`, a disabled primary (WCAG sets no minimum; 3 is our floor) | 3.38 | 3.43 | 3 |
 | `--gain` on `--page`, ledger gains | 5.62 | 7.69 | 4.5 |
 | `--loss` on `--page`, ledger losses and errors | 5.81 | 5.55 | 4.5 |
 | `--ring` on `--page`, focus ring (non-text) | 6.39 | 7.30 | 3 |

@@ -8,8 +8,11 @@
   --line: light-dark(#c5d0ce, #2a3e46);
   --ink: light-dark(#14262d, #dce5e3);
   --muted: light-dark(#4a5d62, #9db0b3);
-  --brass: #c9a24b;
-  --brass-ink: light-dark(#14262d, #0f1b21);
+  --brass: light-dark(#6f5210, #c9a24b);
+  --brass-ink: light-dark(#ffffff, #0f1b21);
+  /* A disabled primary: the fill fades toward the page and the text keeps its colour. */
+  --brass-off: light-dark(#9c8a5e, #7f6c3a);
+  --brass-off-ink: light-dark(#ffffff, #0f1b21);
   --brass-wash: light-dark(rgb(201 162 75 / 0.32), rgb(201 162 75 / 0.16));
   --lit-ink: light-dark(#14262d, #f2e7c9);
   --ring: light-dark(#6f5210, #c9a24b);
@@ -140,6 +143,13 @@ button:disabled {
 
 .primary:hover:not(:disabled) {
   border-color: var(--brass);
+}
+
+.primary:disabled {
+  opacity: 1;
+  background: var(--brass-off);
+  border-color: var(--brass-off);
+  color: var(--brass-off-ink);
 }
 
 .muted {
