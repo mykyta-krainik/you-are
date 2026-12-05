@@ -2,7 +2,7 @@
 
 import type { Lang, StoryId } from '@you-are/shared';
 import { useEffect, useRef } from 'react';
-import { TurningPointSummary } from '@/entities/leader';
+import { TurningPointTitle } from '@/entities/leader';
 import { Scorecard } from '@/entities/scorecard';
 import { StorySource, StoryText, useStory, type FeedTurn, type StorySession } from '@/entities/story';
 import { LANG_NAMES, MODE_NAMES } from '@/shared/config';
@@ -60,7 +60,7 @@ function StoryView({ storyId, session, reload }: { storyId: StoryId; session: St
     <article className="story">
       <header className="story-header">
         <h1>{story.leaderName}</h1>
-        <TurningPointSummary turningPoint={story.turningPoint} lang={story.lang} />
+        <TurningPointTitle turningPoint={story.turningPoint} lang={story.lang} />
         <p className="story-note">
           {MODE_NAMES[story.mode]} mode, written in {LANG_NAMES[story.lang]}. <StorySource story={story} />
         </p>
