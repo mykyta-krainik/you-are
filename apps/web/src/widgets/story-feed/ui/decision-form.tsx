@@ -25,6 +25,7 @@ export function DecisionForm({ storyId, mode, round, generating, reload }: Props
   const error = failure?.round === round ? failure.error : null;
   const waiting = useCountdown(error?.retryAt ?? null) > 0;
   const decision = text.trim();
+  const full = text.length >= LIMITS.decisionChars;
   const locked = generating || pending;
 
   async function submit(event?: FormEvent) {
@@ -60,11 +61,15 @@ export function DecisionForm({ storyId, mode, round, generating, reload }: Props
         maxLength={LIMITS.decisionChars}
         rows={4}
         disabled={locked}
+        aria-describedby="decision-count"
         placeholder={generating ? 'Wait for the scene to finish…' : 'Describe your decision in your own words.'}
       />
       <div className="decision-footer">
-        <span className={text.length >= LIMITS.decisionChars ? 'counter counter-full' : 'counter'} aria-live="polite">
+        <span id="decision-count" className={full ? 'counter counter-full' : 'counter'}>
           {text.length} / {LIMITS.decisionChars}
+        </span>
+        <span className="visually-hidden" aria-live="polite">
+          {full ? 'Character limit reached.' : ''}
         </span>
         <button type="submit" className="primary" disabled={locked || waiting || !decision}>
           {generating ? 'Writing…' : pending ? 'Sending…' : 'Decide'}
