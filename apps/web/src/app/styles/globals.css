@@ -1,5 +1,6 @@
 /* Boardroom noir. Tokens follow the system theme through light-dark(); dark is the primary design.
-   Brass belongs to the player's words, the primary action and the focus ring, nothing else. */
+   The theme toggle forces a scheme with data-theme on <html>. Brass belongs to the player's words,
+   the primary action, the focus ring and the active theme mark, nothing else. */
 
 :root {
   color-scheme: light dark;
@@ -26,6 +27,14 @@
   line-height: 1.5;
   color: var(--ink);
   background: var(--page);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 * {
@@ -260,6 +269,45 @@ button:disabled {
   gap: 1rem;
   min-width: 0;
   margin-left: auto;
+}
+
+/* Theme: three icons in one 1px frame, with a brass bar under the active one. The frame is a
+   shadow, so each option keeps the full 44px height. */
+.theme-toggle {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+
+.theme-option {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 44px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.theme-option:hover {
+  color: var(--ink);
+}
+
+.theme-option:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* The mark follows data-theme, which the head script sets before the first paint, so it is right before hydration. */
+:root:not([data-theme]) .theme-option[data-mode='system'],
+:root[data-theme='light'] .theme-option[data-mode='light'],
+:root[data-theme='dark'] .theme-option[data-mode='dark'] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px var(--brass);
 }
 
 .header-email {
@@ -791,15 +839,36 @@ legend {
   border-bottom: 1px solid var(--line);
 }
 
+/* Narrow: the logo and the theme on the first row, the nav and Log out on the second. */
 @media (max-width: 640px) {
   .header {
     display: grid;
     grid-template-columns: 1fr auto;
+    grid-template-areas: 'brand theme' 'nav end';
+  }
+
+  .wordmark {
+    grid-area: brand;
   }
 
   .header-nav {
-    grid-row: 2;
-    grid-column: 1 / -1;
+    grid-area: nav;
+  }
+
+  .header-end {
+    display: contents;
+  }
+
+  .header-end > * {
+    justify-self: end;
+  }
+
+  .theme-toggle {
+    grid-area: theme;
+  }
+
+  .theme-option {
+    width: 44px;
   }
 
   .header-email {

@@ -74,6 +74,7 @@ const PAIRS = [
   ['gain', 'page', 'Ledger gain (+n)', 4.5],
   ['loss', 'page', 'Ledger loss and errors (−n)', 4.5],
   ['ring', 'page', 'Focus ring (non-text)', 3],
+  ['brass', 'page', 'Active theme mark (non-text)', 3],
 ];
 
 const rows = [];

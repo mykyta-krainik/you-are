@@ -101,6 +101,6 @@ test('a poet is refused as not a business leader, with no way to start', async (
     timeout: 60_000,
   });
   await expect(alert.getByRole('button')).toHaveCount(0);
-  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('radio')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Start the story' })).toHaveCount(0);
 });

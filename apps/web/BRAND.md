@@ -6,7 +6,7 @@
 
 ## Tokens
 
-The tokens live in `src/app/styles/globals.css` and follow the system theme through `light-dark()`. Dark is the primary design.
+The tokens live in `src/app/styles/globals.css` and follow the system theme through `light-dark()`. Dark is the primary design. The theme toggle in the header (system, light, dark, kept in `localStorage` under `theme`) forces a scheme by setting `data-theme` on `<html>`; an inline script in `<head>` applies it before the first paint.
 
 | Token | Light | Dark | Role |
 | --- | --- | --- | --- |
@@ -37,6 +37,7 @@ WCAG contrast ratios, from `node scripts/contrast.mjs` (it reads the stylesheet 
 | `--gain` on `--page`, ledger gains | 5.62 | 7.69 | 4.5 |
 | `--loss` on `--page`, ledger losses and errors | 5.81 | 5.55 | 4.5 |
 | `--ring` on `--page`, focus ring (non-text) | 6.39 | 7.30 | 3 |
+| `--brass` on `--page`, the active theme mark (non-text) | 6.39 | 7.30 | 3 |
 
 ## Type
 
@@ -46,7 +47,7 @@ WCAG contrast ratios, from `node scripts/contrast.mjs` (it reads the stylesheet 
 
 ## The lit decision rule
 
-Brass is for the player's words and the primary action only. The player's decision appears in the story under the brass wash, in Onest, the face it was typed in. When the player sends a decision, the wash sweeps across once. With `prefers-reduced-motion`, it appears without the sweep. The focus ring also uses brass, because the ring marks where the player acts. Links use ink with an underline, never brass.
+Brass is for the player's words and the primary action only. The player's decision appears in the story under the brass wash, in Onest, the face it was typed in. When the player sends a decision, the wash sweeps across once. With `prefers-reduced-motion`, it appears without the sweep. The focus ring also uses brass, because the ring marks where the player acts, and so does the 2px bar under the active option of the theme toggle, a choice the player made. Links use ink with an underline, never brass.
 
 ## What to avoid
 

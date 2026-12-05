@@ -3,34 +3,60 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useCurrentUser, type User } from '@/entities/user';
+import type { ReactNode } from 'react';
+import { useCurrentUser } from '@/entities/user';
 import { LogoutButton } from '@/features/auth';
 import { logo } from '@/shared/brand';
 import { ROUTES } from '@/shared/config';
+import { ThemeToggle } from '@/shared/ui';
 
-/** The login and register pages always get the signed-out header, whatever the session says. */
+/** The login and register pages get the signed-out header and never ask for the session. */
 const AUTH_ROUTES: readonly string[] = [ROUTES.login, ROUTES.register];
 
-type View = { kind: 'signed-out' } | { kind: 'pending' } | { kind: 'signed-in'; user: User };
+function HeaderEnd({ children }: { children?: ReactNode }) {
+  return (
+    <div className="header-end">
+      {children}
+      <ThemeToggle />
+    </div>
+  );
+}
 
-function useView(): View {
-  const pathname = usePathname();
+function SessionParts() {
   const session = useCurrentUser();
-  if (pathname !== null && AUTH_ROUTES.includes(pathname)) return { kind: 'signed-out' };
+
   switch (session.status) {
     case 'loading':
-      return { kind: 'pending' };
+      return (
+        <>
+          {/* Holds the nav's place until the session is known, so nothing below it moves. */}
+          <div className="header-nav" aria-hidden="true" />
+          <HeaderEnd />
+        </>
+      );
     case 'authenticated':
-      return { kind: 'signed-in', user: session.user };
+      return (
+        <>
+          <nav className="header-nav">
+            <Link href={ROUTES.stories}>My stories</Link>
+            <Link href={ROUTES.newStory}>New story</Link>
+          </nav>
+          <HeaderEnd>
+            <span className="header-email">{session.user.email}</span>
+            <LogoutButton />
+          </HeaderEnd>
+        </>
+      );
     case 'anonymous':
     case 'error':
-      return { kind: 'signed-out' };
+      return <HeaderEnd />;
   }
 }
 
 /** Rendered once by the root layout, so it stays mounted across navigation. */
 export function Header() {
-  const view = useView();
+  const pathname = usePathname();
+  const onAuthPage = pathname !== null && AUTH_ROUTES.includes(pathname);
 
   return (
     <header className="header">
@@ -38,23 +64,7 @@ export function Header() {
         <Image src={logo} alt="" height={36} loading="eager" />
         You are
       </Link>
-      {view.kind === 'signed-in' ? (
-        <nav className="header-nav">
-          <Link href={ROUTES.stories}>My stories</Link>
-          <Link href={ROUTES.newStory}>New story</Link>
-        </nav>
-      ) : view.kind === 'pending' ? (
-        // Holds the nav's place until the session is known, so nothing below it moves.
-        <div className="header-nav" aria-hidden="true" />
-      ) : null}
-      <div className="header-end">
-        {view.kind === 'signed-in' ? (
-          <>
-            <span className="header-email">{view.user.email}</span>
-            <LogoutButton />
-          </>
-        ) : null}
-      </div>
+      {onAuthPage ? <HeaderEnd /> : <SessionParts />}
     </header>
   );
 }
