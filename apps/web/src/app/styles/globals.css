@@ -22,6 +22,11 @@
   --serif: var(--font-literata), Georgia, serif;
   --sans: var(--font-onest), system-ui, sans-serif;
   --radius: 4px;
+  /* One centred column for the header and every page: the reading measure, a narrower one for
+     login and register, and the gutter inside both. */
+  --page-width: 46rem;
+  --page-narrow: 24rem;
+  --gutter: 1.5rem;
   accent-color: var(--ink);
   font-family: var(--sans);
   line-height: 1.5;
@@ -43,16 +48,22 @@
 
 body {
   margin: 0;
+  overflow-wrap: break-word;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
 }
 
 main {
-  max-width: 46rem;
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: var(--gutter);
 }
 
 main.narrow {
-  max-width: 24rem;
+  max-width: var(--page-narrow);
 }
 
 a {
@@ -214,20 +225,20 @@ button:disabled {
   border-left: 2px solid var(--loss);
 }
 
-/* Header */
+/* Header: the rule runs edge to edge, the contents line up with the page column. */
 
 .header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0 1.75rem;
-  padding: 0.25rem 1.5rem;
+  padding: 0.25rem max(var(--gutter), (100% - var(--page-width)) / 2 + var(--gutter));
   border-bottom: 1px solid var(--line);
 }
 
 /* The masks and "You are": the decisions that go well and the ones that go badly. */
 .wordmark {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.5rem;
   min-height: 44px;
@@ -247,6 +258,7 @@ button:disabled {
 /* Also the empty slot the header keeps while the session loads, so a narrow header does not grow a row later. */
 .header-nav {
   display: flex;
+  flex-shrink: 0;
   gap: 1.25rem;
   min-height: 44px;
 }
@@ -255,6 +267,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  white-space: nowrap;
   color: var(--muted);
   text-decoration: none;
 }
@@ -310,6 +323,11 @@ button:disabled {
   box-shadow: inset 0 -2px var(--brass);
 }
 
+.header-end button {
+  white-space: nowrap;
+}
+
+/* The one header item that gives way: it truncates before anything wraps. */
 .header-email {
   max-width: 16rem;
   overflow: hidden;
@@ -838,6 +856,14 @@ legend {
   padding: 0.25rem 0.75rem;
   text-align: left;
   border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+/* Below the full column the email would shrink to a few letters, so it goes first. */
+@media (max-width: 719px) {
+  .header-email {
+    display: none;
+  }
 }
 
 /* Narrow: the logo and the theme on the first row, the nav and Log out on the second. */
@@ -871,19 +897,11 @@ legend {
   .theme-option {
     width: 44px;
   }
-
-  .header-email {
-    display: none;
-  }
 }
 
 @media (max-width: 480px) {
-  main {
-    padding: 1rem;
-  }
-
-  .header {
-    padding: 0.25rem 1rem;
+  :root {
+    --gutter: 1rem;
   }
 
   .scorecard {

@@ -45,6 +45,10 @@ WCAG contrast ratios, from `node scripts/contrast.mjs` (it reads the stylesheet 
 - **Onest** is the player and the interface. It sets typed and lit decisions, ledger numbers with `tabular-nums`, labels, and buttons. It covers Cyrillic, including і ї є ґ, and Portuguese ã õ ç é ê, and it has tabular figures.
 - Both faces load through `next/font` with the `latin`, `latin-ext`, and `cyrillic` subsets preloaded and `display: swap`.
 
+## Layout
+
+One centred column, whatever the window: `--page-width` (46rem) holds the header's contents and every page, `--page-narrow` (24rem) the login and register forms, and `--gutter` (1.5rem, 1rem on phones) sits inside both. The header's rule runs edge to edge; its logo and controls line up with the column's edges. The story text keeps its own 37.5rem measure inside the column.
+
 ## The lit decision rule
 
 Brass is for the player's words and the primary action only. The player's decision appears in the story under the brass wash, in Onest, the face it was typed in. When the player sends a decision, the wash sweeps across once. With `prefers-reduced-motion`, it appears without the sweep. The focus ring also uses brass, because the ring marks where the player acts, and so does the 2px bar under the active option of the theme toggle, a choice the player made. Links use ink with an underline, never brass.
