@@ -1,0 +1,56 @@
+# You Are: Boardroom noir
+
+## The idea
+
+"You are" is an unfinished sentence, and the player completes it by deciding. The wordmark is "You are" followed by a brass block, the blank to fill. On the story page the player's own decisions are the lit text: a brass wash sits behind them, like lamplight on a desk. That is the one bold element. Everything else stays quiet.
+
+## Tokens
+
+The tokens live in `src/app/styles/globals.css` and follow the system theme through `light-dark()`. Dark is the primary design.
+
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--page` | `#eef1ef` | `#0f1b21` | Page. Night teal, never neutral black. |
+| `--surface` | `#ffffff` | `#16262d` | Inputs and the cards on other pages |
+| `--line` | `#c5d0ce` | `#2a3e46` | Hairlines (decorative) |
+| `--ink` | `#14262d` | `#dce5e3` | Text |
+| `--muted` | `#4a5d62` | `#9db0b3` | Labels, footnotes, the decision input's rule |
+| `--brass` | `#c9a24b` | `#c9a24b` | The **Decide** fill and the wordmark block |
+| `--brass-ink` | `#14262d` | `#0f1b21` | Text on brass |
+| `--brass-wash` | brass at 32% | brass at 16% | Behind the player's decisions |
+| `--lit-ink` | `#14262d` | `#f2e7c9` | The player's decisions on the wash |
+| `--ring` | `#6f5210` | `#c9a24b` | The focus ring |
+| `--gain`, `--loss` | `#2d6a4f`, `#a3392b` | `#7fb89a`, `#e0705f` | Ledger changes and errors |
+
+WCAG contrast ratios, from `node scripts/contrast.mjs` (it reads the stylesheet and exits 1 on a miss):
+
+| Pair | Light | Dark | Min |
+| --- | --- | --- | --- |
+| `--ink` on `--page`, body and narrative | 13.73 | 13.64 | 4.5 |
+| `--ink` on `--surface`, input text | 15.61 | 12.13 | 4.5 |
+| `--muted` on `--page`, labels and footnote | 6.09 | 7.75 | 4.5 |
+| `--muted` on `--surface`, placeholders | 6.92 | 6.89 | 4.5 |
+| `--lit-ink` on `--brass-wash`, the lit decision | 10.96 | 10.84 | 4.5 |
+| `--brass-ink` on `--brass`, the **Decide** button | 6.51 | 7.30 | 4.5 |
+| `--gain` on `--page`, ledger gains | 5.62 | 7.69 | 4.5 |
+| `--loss` on `--page`, ledger losses and errors | 5.81 | 5.55 | 4.5 |
+| `--ring` on `--page`, focus ring (non-text) | 6.39 | 7.30 | 3 |
+
+## Type
+
+- **Literata** (`src/app/styles/fonts.ts`, variable, with the `opsz` axis) is the narrator. It sets the wordmark, the headings at `opsz` 72, and the story text at 1.2rem with 1.68 line height in a 37.5rem column. That column holds about 65 characters a line.
+- **Onest** is the player and the interface. It sets typed and lit decisions, ledger numbers with `tabular-nums`, labels, and buttons. It covers Cyrillic, including і ї є ґ, and Portuguese ã õ ç é ê, and it has tabular figures.
+- Both faces load through `next/font` with the `latin`, `latin-ext`, and `cyrillic` subsets preloaded and `display: swap`.
+
+## The lit decision rule
+
+Brass is for the player's words and the primary action only. The player's decision appears in the story under the brass wash, in Onest, the face it was typed in. When the player sends a decision, the wash sweeps across once. With `prefers-reduced-motion`, it appears without the sweep. The focus ring also uses brass, because the ring marks where the player acts. Links use ink with an underline, never brass.
+
+## What to avoid
+
+- Cards around story turns, shadows, gradients, and glows
+- All-caps labels, letter-spaced eyebrows, and middle-dot meta strings ("A · B")
+- "→" in links and buttons
+- A single accented word in a heading
+- Colour as the only signal: ledger changes always carry a sign, and screen readers hear "Cash 51, up 5"
+- Brass on anything the player did not write or cannot press
