@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { setCurrentUser } from '@/entities/user';
 import { ROUTES } from '@/shared/config';
 import { logout } from '../api/auth-api';
 
@@ -13,6 +14,7 @@ export function LogoutButton() {
     setPending(true);
     try {
       await logout();
+      setCurrentUser(null);
     } finally {
       router.replace(ROUTES.login);
     }

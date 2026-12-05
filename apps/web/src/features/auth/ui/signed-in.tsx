@@ -1,11 +1,10 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { User } from '@/entities/user';
 import { useRequiredUser } from '../model/use-required-user';
 
-/** Renders `children` for the signed-in user; anonymous visitors go to the login page. */
-export function SignedIn({ children }: { children: (user: User) => ReactNode }) {
+/** Renders `children` once the visitor is signed in; anonymous visitors go to the login page. */
+export function SignedIn({ children }: { children: ReactNode }) {
   const session = useRequiredUser();
 
   switch (session.status) {
@@ -21,6 +20,6 @@ export function SignedIn({ children }: { children: (user: User) => ReactNode }) 
         </main>
       );
     case 'authenticated':
-      return children(session.user);
+      return children;
   }
 }

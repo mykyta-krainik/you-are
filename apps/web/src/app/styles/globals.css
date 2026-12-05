@@ -225,9 +225,11 @@ button:disabled {
   display: block;
 }
 
+/* Also the empty slot the header keeps while the session loads, so a narrow header does not grow a row later. */
 .header-nav {
   display: flex;
   gap: 1.25rem;
+  min-height: 44px;
 }
 
 .header-nav a {
@@ -242,7 +244,7 @@ button:disabled {
   color: var(--ink);
 }
 
-.header-user {
+.header-end {
   display: flex;
   align-items: center;
   gap: 1rem;

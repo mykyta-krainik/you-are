@@ -4,7 +4,6 @@ import type { StreamEvent } from '@you-are/shared';
 import { useState } from 'react';
 import { useRequiredUser } from '@/features/auth';
 import { ApiError, apiStream } from '@/shared/api';
-import { Header } from '@/widgets/header';
 
 type Arrival = { atMs: number; event: StreamEvent };
 
@@ -16,7 +15,7 @@ type ProbeState =
 
 /** Deploy probe: shows when each SSE event from /api/health/stream arrives, to prove the rewrite streams. */
 export function StreamProbePage() {
-  const session = useRequiredUser();
+  useRequiredUser();
   const [state, setState] = useState<ProbeState>({ status: 'idle' });
 
   async function run() {
@@ -41,45 +40,42 @@ export function StreamProbePage() {
   }
 
   return (
-    <>
-      {session.status === 'authenticated' && <Header user={session.user} />}
-      <main>
-        <h1>Stream probe</h1>
-        <p>
-          Deploy check. Events should arrive spread out over a few seconds, not all at once at the end.
-        </p>
-        <button type="button" onClick={run} disabled={state.status === 'streaming'}>
-          {state.status === 'streaming' ? 'Streaming…' : 'Run probe'}
-        </button>
-        {state.status !== 'idle' && (
-          <table className="probe">
-            <thead>
-              <tr>
-                <th>Arrived (ms)</th>
-                <th>Event</th>
-                <th>Data</th>
+    <main>
+      <h1>Stream probe</h1>
+      <p>
+        Deploy check. Events should arrive spread out over a few seconds, not all at once at the end.
+      </p>
+      <button type="button" onClick={run} disabled={state.status === 'streaming'}>
+        {state.status === 'streaming' ? 'Streaming…' : 'Run probe'}
+      </button>
+      {state.status !== 'idle' && (
+        <table className="probe">
+          <thead>
+            <tr>
+              <th>Arrived (ms)</th>
+              <th>Event</th>
+              <th>Data</th>
+            </tr>
+          </thead>
+          <tbody>
+            {state.arrivals.map(({ atMs, event }, index) => (
+              <tr key={index}>
+                <td>{atMs}</td>
+                <td>{event.event}</td>
+                <td>
+                  <code>{JSON.stringify(event.data)}</code>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {state.arrivals.map(({ atMs, event }, index) => (
-                <tr key={index}>
-                  <td>{atMs}</td>
-                  <td>{event.event}</td>
-                  <td>
-                    <code>{JSON.stringify(event.data)}</code>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {state.status === 'finished' && <p>Stream closed.</p>}
-        {state.status === 'failed' && (
-          <p className="error" role="alert">
-            {state.message}
-          </p>
-        )}
-      </main>
-    </>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {state.status === 'finished' && <p>Stream closed.</p>}
+      {state.status === 'failed' && (
+        <p className="error" role="alert">
+          {state.message}
+        </p>
+      )}
+    </main>
   );
 }

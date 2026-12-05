@@ -7,7 +7,6 @@ import { listStories, type StoryListItem } from '@/entities/story';
 import { describeError, type ErrorInfo } from '@/shared/api';
 import { ROUTES } from '@/shared/config';
 import { ErrorNotice } from '@/shared/ui';
-import { Header } from '@/widgets/header';
 import { StoryCard } from './story-card';
 
 type ListState =
@@ -54,20 +53,15 @@ function StoryList() {
 export function StoriesPage() {
   return (
     <SignedIn>
-      {(user) => (
-        <>
-          <Header user={user} />
-          <main>
-            <div className="page-title">
-              <h1>My stories</h1>
-              <Link href={ROUTES.newStory} className="button primary">
-                New story
-              </Link>
-            </div>
-            <StoryList />
-          </main>
-        </>
-      )}
+      <main>
+        <div className="page-title">
+          <h1>My stories</h1>
+          <Link href={ROUTES.newStory} className="button primary">
+            New story
+          </Link>
+        </div>
+        <StoryList />
+      </main>
     </SignedIn>
   );
 }

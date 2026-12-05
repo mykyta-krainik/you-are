@@ -4,7 +4,6 @@ import type { StoryId } from '@you-are/shared';
 import { useState } from 'react';
 import { SignedIn } from '@/features/auth';
 import { ROUTES } from '@/shared/config';
-import { Header } from '@/widgets/header';
 import { StoryFeed } from '@/widgets/story-feed';
 import { StorySetup } from './story-setup';
 
@@ -22,12 +21,7 @@ export function NewStoryPage() {
 
   return (
     <SignedIn>
-      {(user) => (
-        <>
-          <Header user={user} />
-          <main>{storyId ? <StoryFeed storyId={storyId} /> : <StorySetup onStarted={onStarted} />}</main>
-        </>
-      )}
+      <main>{storyId ? <StoryFeed storyId={storyId} /> : <StorySetup onStarted={onStarted} />}</main>
     </SignedIn>
   );
 }

@@ -3,6 +3,7 @@
 import { LIMITS, type ErrorCode } from '@you-are/shared';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { setCurrentUser } from '@/entities/user';
 import { ApiError } from '@/shared/api';
 import { ROUTES } from '@/shared/config';
 import { login, register } from '../api/auth-api';
@@ -47,7 +48,7 @@ export function AuthForm({ mode }: { mode: keyof typeof FORMS }) {
     setPending(true);
     setError(null);
     try {
-      await form.send({ email: String(data.get('email')), password: String(data.get('password')) });
+      setCurrentUser(await form.send({ email: String(data.get('email')), password: String(data.get('password')) }));
       router.replace(ROUTES.stories);
     } catch (caught) {
       setError(errorText(caught));
