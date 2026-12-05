@@ -3,8 +3,9 @@
    the primary action, the focus ring and the active theme mark, nothing else.
 
    Controls are shadcn/ui components in src/shared/ui, styled with Tailwind. Every rule in this file
-   sits in a layer below Tailwind's utilities, so none of it can restyle a component by accident.
-   There is no Tailwind preflight: base below is the only reset. */
+   sits in a layer below Tailwind's utilities, so none of it can override a component's classes. It can
+   still fill a property a component leaves unset, so no rule here styles bare controls beyond the
+   font reset in base. There is no Tailwind preflight: base below is the only reset. */
 @layer theme, base, app, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);

@@ -38,6 +38,11 @@ WCAG contrast ratios, from `node scripts/contrast.mjs` (it reads the stylesheet 
 | `--loss` on `--page`, ledger losses and errors | 5.81 | 5.55 | 4.5 |
 | `--ring` on `--page`, focus ring (non-text) | 6.39 | 7.30 | 3 |
 | `--brass` on `--page`, the active theme mark (non-text) | 6.39 | 7.30 | 3 |
+| `--input` on `--card`, input, Select and radio borders (non-text) | 6.92 | 6.89 | 3 |
+| `--accent-foreground` on `--accent`, a highlighted Select option | 13.38 | 9.85 | 4.5 |
+| `--ring` on `--card`, focus ring inside a card or the Select list (non-text) | 7.27 | 6.49 | 3 |
+| `--gain` on `--card`, the Won badge | 6.39 | 6.84 | 4.5 |
+| `--destructive` on `--card`, the Lost badge and at-risk scores | 6.61 | 4.93 | 4.5 |
 
 ## Type
 
@@ -52,6 +57,28 @@ One centred column, whatever the window: `--page-width` (46rem) holds the header
 ## The lit decision rule
 
 Brass is for the player's words and the primary action only. The player's decision appears in the story under the brass wash, in Onest, the face it was typed in. When the player sends a decision, the wash sweeps across once. With `prefers-reduced-motion`, it appears without the sweep. The focus ring also uses brass, because the ring marks where the player acts, and so does the 2px bar under the active option of the theme toggle, a choice the player made. Links use ink with an underline, never brass.
+
+## Components
+
+Controls are [shadcn/ui](https://ui.shadcn.com) components on Base UI, in `src/shared/ui` and exported from its `index.ts`. Tailwind v4 styles them and nothing else: it scans only that folder, and there is no preflight. Pages and the story's own look are hand-written CSS in `globals.css`, in the `base` and `app` cascade layers below Tailwind's `utilities`, so they cannot override a component. A layered rule can still fill a property a component leaves unset, so `globals.css` styles no bare control beyond the font reset.
+
+shadcn's colour names map onto the tokens above. Tailwind's palette, shadows and radii are cleared, so `bg-zinc-900` or `shadow-md` produce nothing.
+
+| shadcn | Token |
+| --- | --- |
+| `background`, `foreground` | `--page`, `--ink` |
+| `card`, `popover`, `secondary` | `--surface`, with `--ink` text |
+| `primary`, `primary-foreground` | `--brass`, `--brass-ink` |
+| `primary-off`, `primary-off-foreground` | `--brass-off`, `--brass-off-ink` |
+| `muted` (a fill), `muted-foreground` | `--ink` at 6%, `--muted` |
+| `accent`, `accent-foreground` (a highlighted option) | `--ink` at 8%, `--ink` |
+| `destructive`, `gain` | `--loss`, `--gain` |
+| `border`, `input`, `ring` | `--line`, `--muted`, `--ring` |
+| `rounded-lg`, `rounded-sm` | `--radius` (4px), half of it |
+
+The `default` Button is the primary: the brass fill with white text in light and night ink in dark, faded when disabled. It is for the action that moves the story on (Decide, New story, Start the story); the rest are `outline`. A link that looks like a button takes `buttonVariants()` on the link itself, since Base UI's Button has no `asChild`. Radio dots and the chosen option are ink, not brass. Cards frame the stories list and the leader candidates, never the story page. The decision box is the Textarea's `ruled` variant. `cn` joins classes without merging them, so a component's variants never set what its base sets.
+
+Not shadcn: the narrative, the lit decisions, the ledger strip, the wordmark and header layout, the end screen layout, and the theme toggle. The toggle stays three native radios. ToggleGroup is a set of pressed buttons, not radios, and its state comes from React, so the brass mark would flash before hydration.
 
 ## What to avoid
 

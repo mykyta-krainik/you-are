@@ -39,7 +39,7 @@ packages/shared   Zod schemas, types and game constants used by both apps
 ```
 
 - **Backend layers** (`apps/api/src`): `routes -> services -> repositories / integrations`, with a pure `domain`. Services get repositories and integrations as injected interfaces. `eslint-plugin-boundaries` fails the build on a wrong import.
-- **Frontend**: Feature-Sliced Design, checked by Steiger.
+- **Frontend**: Feature-Sliced Design, checked by Steiger. Controls are shadcn/ui components on Base UI in `apps/web/src/shared/ui`, styled with Tailwind v4, which scans only that folder and has no preflight. Pages and the story's own look stay hand-written CSS in `src/app/styles/globals.css`, in cascade layers below Tailwind's utilities. See [apps/web/BRAND.md](apps/web/BRAND.md).
 - **Contract first**: every request, response and SSE event is a Zod schema in `packages/shared`. Both apps parse against it.
 
 Key decisions and their trade-offs:
@@ -54,6 +54,8 @@ Key decisions and their trade-offs:
 | Rate limits in Postgres, fixed windows | No extra service on the free tier | A burst at a window edge can pass twice the limit |
 | `postgres` driver, not Neon's HTTP driver | Generation needs real multi-statement transactions | Pooled connection string on Neon, `prepare: false` |
 | `LLM_PROVIDER=mock` is a real provider | Deterministic E2E and demos with no key. Markers in a decision such as `[mock:lose]` or `[mock:fail-once]` force edge cases | One more adapter to maintain |
+| Tailwind only inside `shared/ui`, hand-written CSS in layers below its utilities | The story page keeps its hand-made look, and no page rule can override a component | Two ways to style. A layered rule can still fill a property a component leaves unset, so `globals.css` styles no bare control |
+| The story language Select loads on its own chunk | Base UI's Select is about 35 KB gzip, more than the rest of shadcn/ui on the page | Until the chunk arrives a look-alike placeholder holds its place and cannot be opened |
 | Evidence check on turning points | Each turning point must quote the article, and the server drops items whose quote is not in it | Some valid turning points are lost to whitespace or translation differences |
 
 Deviations from SPEC.md, all small:
