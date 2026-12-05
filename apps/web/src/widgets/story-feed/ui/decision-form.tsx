@@ -20,7 +20,9 @@ type Props = {
 export function DecisionForm({ storyId, mode, round, generating, reload }: Props) {
   const [text, setText] = useState('');
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<ErrorInfo | null>(null);
+  // An error belongs to the round it was raised for; once the story moves on, it no longer applies.
+  const [failure, setFailure] = useState<{ round: number; error: ErrorInfo } | null>(null);
+  const error = failure?.round === round ? failure.error : null;
   const waiting = useCountdown(error?.retryAt ?? null) > 0;
   const decision = text.trim();
   const locked = generating || pending;
@@ -29,12 +31,12 @@ export function DecisionForm({ storyId, mode, round, generating, reload }: Props
     event?.preventDefault();
     if (!decision || locked || waiting) return;
     setPending(true);
-    setError(null);
+    setFailure(null);
     try {
       await decide(storyId, round, decision);
       setText('');
     } catch (caught) {
-      setError(describeError(caught));
+      setFailure({ round, error: describeError(caught) });
     } finally {
       setPending(false);
     }
