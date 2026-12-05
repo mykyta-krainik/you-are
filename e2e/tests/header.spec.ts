@@ -1,35 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
-
-const PASSWORD = 'e2e-password-1';
-
-async function register(page: Page): Promise<string> {
-  const email = `e2e-header-${randomUUID()}@example.com`;
-  await page.goto('/register');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Register' }).click();
-  await expect(page.getByRole('heading', { name: 'My stories' })).toBeVisible();
-  return email;
-}
-
-/** Starts a story through the API, as the new story page would, and waits for its opening to finish. */
-async function startStory(page: Page) {
-  const origin = new URL(page.url()).origin;
-  const api = page.request;
-  const search = await api.get('/api/leaders/search?q=Marta%20Kovalenko&lang=en');
-  const [leader] = (await search.json()).candidates;
-  const points = await api.post(`/api/leaders/${leader.wikiLang}/${leader.pageId}/turning-points`, {
-    headers: { origin },
-    data: { lang: 'en' },
-  });
-  const [turningPoint] = (await points.json()).turningPoints;
-  const story = await api.post('/api/stories', {
-    headers: { origin },
-    data: { lang: 'en', wikiLang: leader.wikiLang, pageId: leader.pageId, turningPointId: turningPoint.id, mode: 'realistic' },
-  });
-  expect(await story.text()).toContain('event: done');
-}
+import { expect, type Page } from '@playwright/test';
+import { PASSWORD, register, startStory, test } from './support';
 
 /**
  * Tags the header element and starts counting moments when the page has no logo. A remounted
@@ -60,6 +30,10 @@ test('the header stays mounted from My stories to New story to a story', async (
   const card = page.getByRole('link', { name: /Marta Kovalenko/ });
   await expect(card).toBeVisible();
   await watchHeader(page);
+  let sessionRequests = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/auth/me') sessionRequests += 1;
+  });
 
   const nav = page.getByRole('banner').getByRole('navigation');
   await nav.getByRole('link', { name: 'New story' }).click();
@@ -74,6 +48,8 @@ test('the header stays mounted from My stories to New story to a story', async (
   await expect(page).toHaveURL(/\/stories\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { name: 'Marta Kovalenko' })).toBeVisible();
   await expectSameHeader(page);
+  // The pages read the session the header already has instead of asking again.
+  expect(sessionRequests).toBe(0);
 });
 
 test('logging out and back in updates the same header without a reload', async ({ page }) => {

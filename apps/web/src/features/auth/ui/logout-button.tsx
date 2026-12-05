@@ -2,9 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { setCurrentUser } from '@/entities/user';
 import { ROUTES } from '@/shared/config';
 import { logout } from '../api/auth-api';
+import { switchAccount } from '../model/switch-account';
 
 export function LogoutButton() {
   const router = useRouter();
@@ -14,7 +14,7 @@ export function LogoutButton() {
     setPending(true);
     try {
       await logout();
-      setCurrentUser(null);
+      switchAccount(null);
     } finally {
       router.replace(ROUTES.login);
     }

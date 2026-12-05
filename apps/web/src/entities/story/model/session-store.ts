@@ -9,6 +9,8 @@ import { reduceSession, sessionFromResponse, type SessionAction, type StorySessi
  */
 const sessions = new Map<StoryId, StorySession>();
 const listeners = new Set<() => void>();
+/** Bumped by `forgetStories`, so a load the previous account started cannot put its story back. */
+let generation = 0;
 
 function notify(): void {
   for (const listener of listeners) listener();
@@ -31,10 +33,19 @@ export function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/** Drops every story in memory: the account changed, and the next one must not see them. */
+export function forgetStories(): void {
+  generation++;
+  sessions.clear();
+  notify();
+}
+
 /** A story the server reports as not found is dropped, so another account signed in later cannot see it. */
 export async function loadStory(id: StoryId): Promise<void> {
+  const asked = generation;
   try {
-    dispatch(id, { type: 'loaded', response: await getStory(id) });
+    const response = await getStory(id);
+    if (asked === generation) dispatch(id, { type: 'loaded', response });
   } catch (error) {
     if (error instanceof ApiError && error.code === 'not_found' && sessions.delete(id)) notify();
     throw error;

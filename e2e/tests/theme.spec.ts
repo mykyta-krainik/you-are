@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './support';
 
 const NIGHT = 'rgb(15, 27, 33)';
 const PAPER = 'rgb(238, 241, 239)';

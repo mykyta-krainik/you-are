@@ -40,6 +40,9 @@ export default defineConfig({
         LLM_DAILY_CAP: '1000',
         MOCK_LLM_DELAY_MS: '40',
         LOG_LEVEL: 'warn',
+        // Each test sends its own client address (tests/support.ts), so the per-IP limit of five
+        // logins and registrations a minute applies per test, as it would per player.
+        CLIENT_IP_HEADER: 'x-e2e-client',
       },
       port: API_PORT,
       timeout: 60_000,

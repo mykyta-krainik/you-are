@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './support';
 
 const STORY_URL = /\/stories\/[0-9a-f-]{36}$/;
 const TURN_LABEL = /^(Opening|Round \d+)$/;

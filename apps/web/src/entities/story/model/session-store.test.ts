@@ -1,7 +1,7 @@
 import { encodeSseEvent, SCORING, StoryIdSchema, TurnIdSchema, type StoryId, type StreamEvent } from '@you-are/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/shared/api';
-import { decide, getSession, loadStory, startStory } from './session-store';
+import { decide, forgetStories, getSession, loadStory, startStory } from './session-store';
 
 const AT = '2026-01-01T00:00:00.000Z';
 const TURN_ID = TurnIdSchema.parse('7a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d');
@@ -33,7 +33,7 @@ function sse(events: StreamEvent[]): Response {
 }
 
 /** Routes `fetch` by method and path to canned responses. */
-function serve(routes: Record<string, () => Response>) {
+function serve(routes: Record<string, () => Response | Promise<Response>>) {
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const route = routes[`${init?.method ?? 'GET'} ${path}`];
     if (!route) throw new Error(`unexpected ${init?.method} ${path}`);
@@ -96,6 +96,25 @@ describe('story session store', () => {
     });
     await expect(loadStory(id)).rejects.toMatchObject({ code: 'not_found' });
     expect(getSession(id)).toBeUndefined();
+  });
+
+  it('forgets every story when the account changes, including one still loading', async () => {
+    const loaded = StoryIdSchema.parse('55555555-5555-4555-8555-555555555555');
+    const loading = StoryIdSchema.parse('66666666-6666-4666-8666-666666666666');
+    let answer: (response: Response) => void = () => {};
+    serve({
+      [`GET /api/stories/${loaded}`]: () => Response.json(storyJson(loaded, [doneTurn])),
+      [`GET /api/stories/${loading}`]: () => new Promise<Response>((resolve) => (answer = resolve)),
+    });
+    await loadStory(loaded);
+    const late = loadStory(loading);
+
+    forgetStories();
+    answer(Response.json(storyJson(loading, [doneTurn])));
+    await late;
+
+    expect(getSession(loaded)).toBeUndefined();
+    expect(getSession(loading)).toBeUndefined();
   });
 
   it('starts a story and streams its opening into the session', async () => {
