@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // WCAG contrast of the colour tokens in src/app/styles/globals.css, in both themes.
 //   node scripts/contrast.mjs
-// Reads each `--token: light-dark(light, dark)` (or a single colour) from the stylesheet, blends
-// translucent colours over the page, and prints a Markdown table. Exits 1 if a pair misses its minimum.
+// Reads each `--token: light-dark(light, dark)` (or a single colour, `var(--other)`, or
+// `color-mix(in srgb, var(--other) N%, transparent)`) from the stylesheet, so shadcn/ui's tokens are
+// checked through what they map to. Blends translucent colours over what they sit on and prints a
+// Markdown table. Exits 1 if a pair misses its minimum.
 import { readFileSync } from 'node:fs';
 
 const css = readFileSync(new URL('../src/app/styles/globals.css', import.meta.url), 'utf8');
@@ -35,11 +37,27 @@ function parseColour(text) {
   return null;
 }
 
+const declared = {};
+for (const [, name, value] of css.matchAll(/--([a-z-]+):\s*([^;]+);/g)) declared[name] ??= value.trim();
+
+/** The colour a token holds in one theme (0 light, 1 dark), following var() and color-mix() to brand values. */
+function resolve(value, theme) {
+  if (value === undefined) return null;
+  const pair = /^light-dark\((.*)\)$/.exec(value);
+  if (pair) return resolve(splitArgs(pair[1])[theme], theme);
+  const alias = /^var\(--([a-z-]+)\)$/.exec(value);
+  if (alias) return resolve(declared[alias[1]], theme);
+  const mix = /^color-mix\(in srgb, var\(--([a-z-]+)\) ([\d.]+)%, transparent\)$/.exec(value);
+  if (mix) {
+    const base = resolve(declared[mix[1]], theme);
+    return base && { rgb: base.rgb, alpha: base.alpha * (Number(mix[2]) / 100) };
+  }
+  return parseColour(value);
+}
+
 const themes = { light: {}, dark: {} };
-for (const [, name, value] of css.matchAll(/--([a-z-]+):\s*([^;]+);/g)) {
-  const pair = /^light-dark\((.*)\)$/.exec(value.trim());
-  const [light, dark] = pair ? splitArgs(pair[1]) : [value.trim(), value.trim()];
-  const parsed = [parseColour(light), parseColour(dark)];
+for (const [name, value] of Object.entries(declared)) {
+  const parsed = [resolve(value, 0), resolve(value, 1)];
   if (parsed.includes(null)) continue;
   [themes.light[name], themes.dark[name]] = parsed;
 }
@@ -61,7 +79,8 @@ function ratio(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-// [foreground, background, where it appears, minimum]. Backgrounds may be translucent; they sit on the page.
+// [foreground, background, where it appears, minimum, what the background sits on (default the page)].
+// Brand tokens first; then shadcn/ui's, as the components in src/shared/ui use them.
 const PAIRS = [
   ['ink', 'page', 'Body and narrative text', 4.5],
   ['ink', 'surface', 'Text on inputs', 4.5],
@@ -75,15 +94,20 @@ const PAIRS = [
   ['loss', 'page', 'Ledger loss and errors (−n)', 4.5],
   ['ring', 'page', 'Focus ring (non-text)', 3],
   ['brass', 'page', 'Active theme mark (non-text)', 3],
+  ['primary-foreground', 'primary', 'Button, default variant', 4.5],
+  ['input', 'card', 'Input, Select and radio borders (non-text)', 3],
+  ['accent-foreground', 'accent', 'Highlighted Select option', 4.5, 'popover'],
+  ['ring', 'card', 'Focus ring inside a card or popover (non-text)', 3],
+  ['gain', 'card', 'Won badge on a story card', 4.5],
+  ['destructive', 'card', 'Lost badge and at-risk scores on a story card', 4.5],
 ];
 
 const rows = [];
 let failed = false;
-for (const [fg, bg, where, min] of PAIRS) {
+for (const [fg, bg, where, min, under = 'page'] of PAIRS) {
   const cells = ['light', 'dark'].map((theme) => {
     const tokens = themes[theme];
-    const page = tokens.page.rgb;
-    const back = over(tokens[bg], page);
+    const back = over(tokens[bg], over(tokens[under], tokens.page.rgb));
     const value = ratio(over(tokens[fg], back), back);
     if (value < min) failed = true;
     return `${value.toFixed(2)}${value < min ? ' FAIL' : ''}`;
