@@ -2,7 +2,7 @@
 
 ## The idea
 
-"You are" is an unfinished sentence, and the player completes it by deciding. The wordmark is "You are" followed by a brass block, the blank to fill. On the story page the player's own decisions are the lit text: a brass wash sits behind them, like lamplight on a desk. That is the one bold element. Everything else stays quiet.
+"You are" is an unfinished sentence, and the player completes it by deciding. The mark is a pair of theatre masks, comedy and tragedy: the decisions that go well and the ones that go badly. It sits beside "You are" in Literata. The artwork is the client's (`src/shared/brand/you-are-brand-logo.webp`) and is used as drawn; `node scripts/icons.mjs` builds the favicon, the app icon and the Apple touch icon from it. On the story page the player's own decisions are the lit text: a brass wash sits behind them, like lamplight on a desk. That is the one bold element. Everything else stays quiet.
 
 ## Tokens
 
@@ -15,7 +15,7 @@ The tokens live in `src/app/styles/globals.css` and follow the system theme thro
 | `--line` | `#c5d0ce` | `#2a3e46` | Hairlines (decorative) |
 | `--ink` | `#14262d` | `#dce5e3` | Text |
 | `--muted` | `#4a5d62` | `#9db0b3` | Labels, footnotes, the decision input's rule |
-| `--brass` | `#c9a24b` | `#c9a24b` | The **Decide** fill and the wordmark block |
+| `--brass` | `#c9a24b` | `#c9a24b` | The **Decide** fill |
 | `--brass-ink` | `#14262d` | `#0f1b21` | Text on brass |
 | `--brass-wash` | brass at 32% | brass at 16% | Behind the player's decisions |
 | `--lit-ink` | `#14262d` | `#f2e7c9` | The player's decisions on the wash |
