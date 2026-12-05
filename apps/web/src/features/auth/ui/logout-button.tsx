@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ROUTES } from '@/shared/config';
+import { Button } from '@/shared/ui';
 import { logout } from '../api/auth-api';
 import { switchAccount } from '../model/switch-account';
 
@@ -21,8 +22,8 @@ export function LogoutButton() {
   }
 
   return (
-    <button type="button" onClick={onClick} disabled={pending}>
+    <Button variant="outline" onClick={onClick} disabled={pending}>
       Log out
-    </button>
+    </Button>
   );
 }

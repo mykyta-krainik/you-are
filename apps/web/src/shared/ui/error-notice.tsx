@@ -1,6 +1,8 @@
 'use client';
 
 import { useCountdown } from '../lib';
+import { Alert, AlertDescription } from './alert';
+import { Button } from './button';
 
 type Props = {
   error: { message: string; retryAt?: number | null };
@@ -14,16 +16,16 @@ export function ErrorNotice({ error, onRetry, retryLabel = 'Try again', pending 
   const secondsLeft = useCountdown(error.retryAt ?? null);
 
   return (
-    <div className="notice notice-error" role="alert">
-      <p>
+    <Alert>
+      <AlertDescription>
         {error.message}
         {secondsLeft > 0 && ` Try again in ${secondsLeft} s.`}
-      </p>
+      </AlertDescription>
       {onRetry && (
-        <button type="button" onClick={onRetry} disabled={pending || secondsLeft > 0}>
+        <Button variant="outline" onClick={onRetry} disabled={pending || secondsLeft > 0}>
           {pending ? 'Retrying…' : retryLabel}
-        </button>
+        </Button>
       )}
-    </div>
+    </Alert>
   );
 }

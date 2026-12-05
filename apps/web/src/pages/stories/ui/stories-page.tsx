@@ -6,7 +6,7 @@ import { SignedIn } from '@/features/auth';
 import { listStories, type StoryListItem } from '@/entities/story';
 import { describeError, type ErrorInfo } from '@/shared/api';
 import { ROUTES } from '@/shared/config';
-import { ErrorNotice } from '@/shared/ui';
+import { buttonVariants, ErrorNotice, Skeleton } from '@/shared/ui';
 import { StoryCard } from './story-card';
 
 type ListState =
@@ -29,14 +29,20 @@ function StoryList() {
 
   switch (state.status) {
     case 'loading':
-      return <p className="muted">Loading your stories…</p>;
+      return (
+        <div className="story-list" role="status">
+          <span className="visually-hidden">Loading your stories…</span>
+          <Skeleton className="story-card-skeleton" />
+          <Skeleton className="story-card-skeleton" />
+        </div>
+      );
     case 'failed':
       return <ErrorNotice error={state.error} onRetry={load} />;
     case 'loaded':
       return state.stories.length === 0 ? (
         <div className="empty">
           <p>No stories yet. Pick a business leader and play through a real turning point of their career.</p>
-          <Link href={ROUTES.newStory} className="button primary">
+          <Link href={ROUTES.newStory} className={buttonVariants()}>
             Start your first story
           </Link>
         </div>
@@ -56,7 +62,7 @@ export function StoriesPage() {
       <main>
         <div className="page-title">
           <h1>My stories</h1>
-          <Link href={ROUTES.newStory} className="button primary">
+          <Link href={ROUTES.newStory} className={buttonVariants()}>
             New story
           </Link>
         </div>

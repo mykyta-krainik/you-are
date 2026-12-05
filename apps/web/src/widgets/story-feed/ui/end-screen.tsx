@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Scorecard } from '@/entities/scorecard';
 import type { FeedTurn } from '@/entities/story';
 import { ROUTES } from '@/shared/config';
+import { buttonVariants } from '@/shared/ui';
 import { endResult } from '../lib/end-result';
 
 type Props = { story: Extract<Story, { mode: 'realistic' }>; turns: FeedTurn[] };
@@ -23,10 +24,10 @@ export function EndScreen({ story, turns }: Props) {
         ))}
       </ol>
       <p className="actions">
-        <Link href={ROUTES.newStory} className="button primary">
+        <Link href={ROUTES.newStory} className={buttonVariants()}>
           Start a new story
         </Link>
-        <Link href={ROUTES.stories} className="button">
+        <Link href={ROUTES.stories} className={buttonVariants({ variant: 'outline' })}>
           My stories
         </Link>
       </p>

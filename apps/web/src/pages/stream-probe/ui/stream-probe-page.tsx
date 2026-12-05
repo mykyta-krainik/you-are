@@ -4,6 +4,7 @@ import type { StreamEvent } from '@you-are/shared';
 import { useState } from 'react';
 import { useRequiredUser } from '@/features/auth';
 import { ApiError, apiStream } from '@/shared/api';
+import { Button, ErrorNotice } from '@/shared/ui';
 
 type Arrival = { atMs: number; event: StreamEvent };
 
@@ -45,9 +46,9 @@ export function StreamProbePage() {
       <p>
         Deploy check. Events should arrive spread out over a few seconds, not all at once at the end.
       </p>
-      <button type="button" onClick={run} disabled={state.status === 'streaming'}>
+      <Button variant="outline" onClick={run} disabled={state.status === 'streaming'}>
         {state.status === 'streaming' ? 'Streaming…' : 'Run probe'}
-      </button>
+      </Button>
       {state.status !== 'idle' && (
         <table className="probe">
           <thead>
@@ -71,11 +72,7 @@ export function StreamProbePage() {
         </table>
       )}
       {state.status === 'finished' && <p>Stream closed.</p>}
-      {state.status === 'failed' && (
-        <p className="error" role="alert">
-          {state.message}
-        </p>
-      )}
+      {state.status === 'failed' && <ErrorNotice error={{ message: state.message }} />}
     </main>
   );
 }

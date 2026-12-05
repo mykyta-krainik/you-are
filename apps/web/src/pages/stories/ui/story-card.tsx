@@ -3,8 +3,13 @@ import Link from 'next/link';
 import { Scorecard } from '@/entities/scorecard';
 import type { StoryListItem } from '@/entities/story';
 import { LANG_NAMES, MODE_NAMES, ROUTES } from '@/shared/config';
+import { Badge, Card, CardDescription, CardHeader, CardTitle } from '@/shared/ui';
 
-const STATUS_TEXT: Record<StoryStatus, string> = { active: 'In progress', won: 'Won', lost: 'Lost' };
+const STATUS: Record<StoryStatus, { text: string; badge: 'default' | 'gain' | 'loss' }> = {
+  active: { text: 'In progress', badge: 'default' },
+  won: { text: 'Won', badge: 'gain' },
+  lost: { text: 'Lost', badge: 'loss' },
+};
 
 const updated = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -13,20 +18,18 @@ export function StoryCard({ story }: { story: StoryListItem }) {
 
   return (
     <li>
-      <Link href={ROUTES.story(story.id)} className="story-card">
-        <span className="story-card-head">
-          <strong>{story.leaderName}</strong>
-          <span className={`badge badge-${story.status}`}>{STATUS_TEXT[story.status]}</span>
-        </span>
-        <span className="story-card-title" lang={story.lang}>
-          {story.turningPointTitle}
-        </span>
-        <span className="story-card-meta">
+      <Card render={<Link href={ROUTES.story(story.id)} />}>
+        <CardHeader>
+          <CardTitle>{story.leaderName}</CardTitle>
+          <Badge variant={STATUS[story.status].badge}>{STATUS[story.status].text}</Badge>
+        </CardHeader>
+        <span lang={story.lang}>{story.turningPointTitle}</span>
+        <CardDescription>
           {MODE_NAMES[story.mode]} · {LANG_NAMES[story.lang]} · {decisions} · {updated.format(new Date(story.updatedAt))}
-        </span>
+        </CardDescription>
         {story.mode === 'realistic' && <Scorecard scores={story.scores} compact />}
         <span className="story-card-action">{story.status === 'active' ? 'Resume' : 'View summary'} →</span>
-      </Link>
+      </Card>
     </li>
   );
 }

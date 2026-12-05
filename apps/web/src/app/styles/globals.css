@@ -4,7 +4,7 @@
 
    Controls are shadcn/ui components in src/shared/ui, styled with Tailwind. Every rule in this file
    sits in a layer below Tailwind's utilities, so none of it can restyle a component by accident.
-   There is no Tailwind preflight. */
+   There is no Tailwind preflight: base below is the only reset. */
 @layer theme, base, app, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
@@ -105,9 +105,7 @@
   :root[data-theme='dark'] {
     color-scheme: dark;
   }
-}
 
-@layer app {
   * {
     box-sizing: border-box;
   }
@@ -147,6 +145,14 @@
     outline-offset: 3px;
   }
 
+  button,
+  input,
+  textarea {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+
   h1,
   h2 {
     font-family: var(--serif);
@@ -171,75 +177,28 @@
     margin: 1.5rem 0 0.5rem;
   }
 
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-weight: 500;
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
   }
 
-  input,
-  select,
-  textarea,
-  button,
-  .button {
-    font: inherit;
-    min-height: 44px;
-    padding: 0.5rem 0.75rem;
-    border-radius: var(--radius);
-    border: 1px solid var(--muted);
-    background: var(--surface);
-    color: inherit;
-  }
-
-  textarea {
-    width: 100%;
-    resize: vertical;
-    font-weight: normal;
-  }
-
-  button,
-  .button {
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    font-weight: 500;
-    border-color: var(--line);
-    background: transparent;
-  }
-
-  button:hover:not(:disabled),
-  .button:hover {
-    border-color: var(--muted);
-  }
-
-  button:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
-
-  .primary {
-    background: var(--brass);
-    border-color: var(--brass);
-    color: var(--brass-ink);
+  legend {
     font-weight: 600;
+    margin-bottom: 0.5rem;
   }
+}
 
-  .primary:hover:not(:disabled) {
-    border-color: var(--brass);
-  }
-
-  .primary:disabled {
-    opacity: 1;
-    background: var(--brass-off);
-    border-color: var(--brass-off);
-    color: var(--brass-off-ink);
-  }
-
+@layer app {
   .muted {
     color: var(--muted);
+  }
+
+  .hint {
+    display: block;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
   }
 
   .visually-hidden {
@@ -249,46 +208,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .error {
-    color: var(--loss);
-  }
-
-  .badge {
-    display: inline-block;
-    padding: 0.05rem 0.5rem;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    font-size: 0.8rem;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .badge-won {
-    color: var(--gain);
-  }
-
-  .badge-lost {
-    color: var(--loss);
-  }
-
-  .notice {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    align-items: center;
-    justify-content: space-between;
-    margin: 1rem 0;
-    padding: 0.25rem 0 0.25rem 1rem;
-  }
-
-  .notice p {
-    margin: 0;
-  }
-
-  .notice-error {
-    border-left: 2px solid var(--loss);
   }
 
   /* Header: the rule runs edge to edge, the contents line up with the page column. */
@@ -351,11 +270,10 @@
   }
 
   /* Theme: three icons in one 1px frame, with a brass bar under the active one. The frame is a
-     shadow, so each option keeps the full 44px height. */
+     shadow, so each option keeps the full 44px height. Native radios, so the arrow keys work and
+     the mark is right before hydration; a shadcn ToggleGroup is pressed buttons and would be neither. */
   .theme-toggle {
     display: flex;
-    margin: 0;
-    padding: 0;
     border-radius: var(--radius);
     box-shadow: inset 0 0 0 1px var(--line);
     overflow: hidden;
@@ -363,7 +281,7 @@
 
   .theme-option {
     position: relative;
-    flex-direction: row;
+    display: flex;
     align-items: center;
     justify-content: center;
     width: 2.25rem;
@@ -389,10 +307,6 @@
     box-shadow: inset 0 -2px var(--brass);
   }
 
-  .header-end button {
-    white-space: nowrap;
-  }
-
   /* The one header item that gives way: it truncates before anything wraps. */
   .header-email {
     max-width: 16rem;
@@ -405,7 +319,7 @@
 
   /* Auth form */
 
-  .card {
+  .auth-form {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -440,39 +354,16 @@
     gap: 0.75rem;
   }
 
-  .story-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 1rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .story-card:hover {
-    border-color: var(--muted);
-  }
-
-  .story-card-head {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
-    align-items: center;
-  }
-
-  .story-card-meta,
-  .scorecard-compact {
-    color: var(--muted);
-    font-size: 0.9rem;
+  .story-card-skeleton {
+    height: 9.5rem;
   }
 
   .scorecard-compact {
     display: flex;
     flex-wrap: wrap;
     gap: 0 1rem;
+    color: var(--muted);
+    font-size: 0.9rem;
   }
 
   .story-card-action {
@@ -571,6 +462,22 @@
     color: var(--muted);
   }
 
+  .story-skeleton {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1.5rem 0 0;
+  }
+
+  .story-skeleton-title {
+    width: 60%;
+    height: 3.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .story-skeleton-line {
+    height: 1.2rem;
+  }
+
   .story-scorecard {
     position: sticky;
     top: 0;
@@ -654,31 +561,11 @@
     }
   }
 
-  /* The decision box is a ruled line in the flow, not a form card. */
+  /* The decision box is a ruled line in the flow (the Textarea's ruled variant), not a form card. */
   .decision {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-  }
-
-  .decision textarea {
-    field-sizing: content;
-    padding: 0.5rem 0;
-    border: 0;
-    border-bottom: 1px solid var(--muted);
-    border-radius: 0;
-    background: transparent;
-    font-size: 1.0625rem;
-    line-height: 1.6;
-    resize: none;
-  }
-
-  .decision textarea::placeholder {
-    color: var(--muted);
-  }
-
-  .decision textarea:disabled {
-    cursor: not-allowed;
   }
 
   .decision-footer {
@@ -688,7 +575,8 @@
     gap: 1rem;
   }
 
-  .decision .primary {
+  /* Holds its width while the label turns from Decide to Writing… and back. */
+  .decision-footer [data-slot='button'] {
     min-width: 7.5rem;
   }
 
@@ -777,6 +665,7 @@
     gap: 0.5rem;
   }
 
+  .setup-step > [data-slot='button'],
   .setup-step > button[type='submit'] {
     align-self: flex-start;
   }
@@ -795,10 +684,6 @@
     margin: 0;
   }
 
-  .chosen button {
-    white-space: nowrap;
-  }
-
   .search {
     display: flex;
     flex-direction: column;
@@ -808,11 +693,6 @@
   .search-row {
     display: flex;
     gap: 0.5rem;
-  }
-
-  .search-row input {
-    flex: 1;
-    min-width: 0;
   }
 
   .candidates,
@@ -859,18 +739,8 @@
     font-size: 0.85rem;
   }
 
-  fieldset {
-    border: 0;
-    padding: 0;
-    margin: 0;
-  }
-
-  legend {
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-  }
-
   .choice {
+    display: flex;
     flex-direction: row;
     align-items: flex-start;
     gap: 0.75rem;
@@ -908,6 +778,84 @@
   .evidence blockquote {
     margin: 0.25rem 0;
     font-style: italic;
+  }
+
+  /* The new story page's native controls, until it moves to shadcn/ui. :where(:not([data-slot])) keeps
+     them off the shadcn components, which would otherwise pick up any property they leave unset. */
+
+  label:where(:not([data-slot])) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-weight: 500;
+  }
+
+  input:where(:not([data-slot])),
+  select,
+  button:where(:not([data-slot])) {
+    font: inherit;
+    color: inherit;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--muted);
+    background: var(--surface);
+  }
+
+  button:where(:not([data-slot])) {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 500;
+    border-color: var(--line);
+    background: transparent;
+  }
+
+  button:where(:not([data-slot])):hover:not(:disabled) {
+    border-color: var(--muted);
+  }
+
+  button:where(:not([data-slot])):disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  .primary {
+    background: var(--brass);
+    border-color: var(--brass);
+    color: var(--brass-ink);
+    font-weight: 600;
+  }
+
+  .primary:hover:not(:disabled) {
+    border-color: var(--brass);
+  }
+
+  .primary:disabled {
+    opacity: 1;
+    background: var(--brass-off);
+    border-color: var(--brass-off);
+    color: var(--brass-off-ink);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.05rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .chosen button {
+    white-space: nowrap;
+  }
+
+  .search-row input {
+    flex: 1;
+    min-width: 0;
   }
 
   /* Stream probe */

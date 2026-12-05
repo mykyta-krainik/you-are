@@ -5,7 +5,7 @@ import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { decide } from '@/entities/story';
 import { describeError, type ErrorInfo } from '@/shared/api';
 import { useCountdown } from '@/shared/lib';
-import { ErrorNotice } from '@/shared/ui';
+import { Button, ErrorNotice, Label, Textarea } from '@/shared/ui';
 
 type Props = {
   storyId: StoryId;
@@ -52,9 +52,10 @@ export function DecisionForm({ storyId, mode, round, generating, reload }: Props
 
   return (
     <form className="decision" onSubmit={submit} aria-busy={locked}>
-      <label htmlFor="decision">{label}</label>
-      <textarea
+      <Label htmlFor="decision">{label}</Label>
+      <Textarea
         id="decision"
+        variant="ruled"
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={onKeyDown}
@@ -71,9 +72,9 @@ export function DecisionForm({ storyId, mode, round, generating, reload }: Props
         <span className="visually-hidden" aria-live="polite">
           {full ? 'Character limit reached.' : ''}
         </span>
-        <button type="submit" className="primary" disabled={locked || waiting || !decision}>
+        <Button type="submit" disabled={locked || waiting || !decision}>
           {generating ? 'Writing…' : pending ? 'Sending…' : 'Decide'}
-        </button>
+        </Button>
       </div>
       {error && (
         <ErrorNotice

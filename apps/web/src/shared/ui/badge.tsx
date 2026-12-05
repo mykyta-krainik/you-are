@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 
 /** A quiet pill: the frame is a hairline, colour only repeats what the text already says. */
 const badgeVariants = cva(
-  'inline-block rounded-full border border-border px-2 py-px text-[0.8rem] leading-normal font-semibold whitespace-nowrap',
+  'inline-block rounded-full border border-border px-2 py-[0.05rem] text-[0.8rem] leading-normal font-semibold whitespace-nowrap',
   {
     variants: {
       variant: {

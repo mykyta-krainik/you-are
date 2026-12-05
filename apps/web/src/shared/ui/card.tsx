@@ -31,7 +31,7 @@ function CardHeader({ className, ...props }: ComponentProps<'span'>) {
 }
 
 function CardTitle({ className, ...props }: ComponentProps<'span'>) {
-  return <span data-slot="card-title" className={cn('block font-semibold', className)} {...props} />;
+  return <span data-slot="card-title" className={cn('block font-bold', className)} {...props} />;
 }
 
 function CardDescription({ className, ...props }: ComponentProps<'span'>) {

@@ -6,7 +6,7 @@ import { TurningPointTitle } from '@/entities/leader';
 import { Scorecard } from '@/entities/scorecard';
 import { StorySource, StoryText, useStory, type FeedTurn, type StorySession } from '@/entities/story';
 import { LANG_NAMES, MODE_NAMES } from '@/shared/config';
-import { ErrorNotice } from '@/shared/ui';
+import { ErrorNotice, Skeleton } from '@/shared/ui';
 import { DecisionForm } from './decision-form';
 import { EndScreen } from './end-screen';
 import { TurnFailed } from './turn-failed';
@@ -16,7 +16,15 @@ export function StoryFeed({ storyId }: { storyId: StoryId }) {
 
   switch (view.status) {
     case 'loading':
-      return <p className="muted">Loading the story…</p>;
+      return (
+        <div className="story story-skeleton" role="status">
+          <span className="visually-hidden">Loading the story…</span>
+          <Skeleton className="story-skeleton-title" />
+          <Skeleton className="story-skeleton-line" />
+          <Skeleton className="story-skeleton-line" />
+          <Skeleton className="story-skeleton-line" />
+        </div>
+      );
     case 'failed':
       return <ErrorNotice error={view.error} onRetry={reload} />;
     case 'ready':
