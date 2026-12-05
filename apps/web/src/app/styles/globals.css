@@ -572,49 +572,44 @@ button:disabled {
   }
 }
 
-.end-screen {
-  margin-top: 1rem;
-  padding: 1.25rem;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-
-.end-result {
-  margin: 0;
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.end-won .end-result {
-  color: var(--gain);
-}
-
-.end-lost .end-result {
-  color: var(--loss);
-}
-
+/* End screen: the result as one sentence, the ledger, then the player's decisions in order. */
 .end-screen h2 {
-  margin: 0.25rem 0 0;
+  margin: 0 0 2rem;
+  font-size: clamp(1.75rem, 1.25rem + 2vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.end-screen h3 {
+  margin: 2rem 0 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 .decision-list {
-  padding-left: 1.5rem;
+  margin: 0;
+  padding-left: 2rem;
 }
 
 .decision-list li {
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.5rem;
+  padding-left: 0.25rem;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+.decision-list li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin: 1.5rem 0 0;
+  margin: 2.5rem 0 0;
 }
 
 /* New story */
