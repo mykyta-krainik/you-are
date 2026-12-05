@@ -1,20 +1,26 @@
+/* Boardroom noir. Tokens follow the system theme through light-dark(); dark is the primary design.
+   Brass belongs to the player's words, the primary action and the focus ring, nothing else. */
+
 :root {
   color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  --page: light-dark(#eef1ef, #0f1b21);
+  --surface: light-dark(#ffffff, #16262d);
+  --line: light-dark(#c5d0ce, #2a3e46);
+  --ink: light-dark(#14262d, #dce5e3);
+  --muted: light-dark(#4a5d62, #9db0b3);
+  --brass: #c9a24b;
+  --brass-ink: light-dark(#14262d, #0f1b21);
+  --brass-wash: light-dark(rgb(201 162 75 / 0.32), rgb(201 162 75 / 0.16));
+  --ring: light-dark(#6f5210, #c9a24b);
+  --loss: light-dark(#a3392b, #e0705f);
+  --gain: light-dark(#2d6a4f, #7fb89a);
+  --serif: var(--font-literata), Georgia, serif;
+  --sans: var(--font-onest), system-ui, sans-serif;
+  --radius: 4px;
+  font-family: var(--sans);
   line-height: 1.5;
-  --fg: light-dark(#1d1d1f, #ececee);
-  --bg: light-dark(#fbfbfa, #151517);
-  --surface: light-dark(#ffffff, #1f1f23);
-  --muted: light-dark(#5f6168, #a2a4ab);
-  --line: light-dark(#e2e2e5, #34343a);
-  --accent: light-dark(#2f5bd3, #8aa8ff);
-  --accent-fg: light-dark(#ffffff, #10131c);
-  --good: light-dark(#1f7a3a, #6fd08d);
-  --bad: light-dark(#c62828, #ff8a80);
-  --warn-bg: light-dark(#fff4e0, #3a2c12);
-  --radius: 10px;
-  color: var(--fg);
-  background: var(--bg);
+  color: var(--ink);
+  background: var(--page);
 }
 
 * {
@@ -36,22 +42,41 @@ main.narrow {
 }
 
 a {
-  color: var(--accent);
+  color: inherit;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-variation-settings: 'opsz' 72;
 }
 
 h1 {
-  font-size: 1.75rem;
-  line-height: 1.2;
+  font-size: 2.25rem;
+  line-height: 1.1;
   margin: 0 0 0.5rem;
 }
 
 h2 {
-  font-size: 1.25rem;
-  line-height: 1.3;
+  font-size: 1.5rem;
+  line-height: 1.25;
 }
 
 h3 {
   font-size: 1rem;
+  font-weight: 600;
   margin: 1.5rem 0 0.5rem;
 }
 
@@ -59,7 +84,7 @@ label {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 input,
@@ -68,9 +93,10 @@ textarea,
 button,
 .button {
   font: inherit;
+  min-height: 44px;
   padding: 0.5rem 0.75rem;
-  border-radius: 8px;
-  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  border: 1px solid var(--muted);
   background: var(--surface);
   color: inherit;
 }
@@ -84,20 +110,34 @@ textarea {
 button,
 .button {
   cursor: pointer;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 500;
+  border-color: var(--line);
+  background: transparent;
+}
+
+button:hover:not(:disabled),
+.button:hover {
+  border-color: var(--muted);
 }
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.6;
 }
 
 .primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-fg);
+  background: var(--brass);
+  border-color: var(--brass);
+  color: var(--brass-ink);
+  font-weight: 600;
+}
+
+.primary:hover:not(:disabled) {
+  border-color: var(--brass);
 }
 
 .muted {
@@ -105,7 +145,7 @@ button:disabled {
 }
 
 .error {
-  color: var(--bad);
+  color: var(--loss);
 }
 
 .badge {
@@ -119,15 +159,15 @@ button:disabled {
 }
 
 .badge-fiction {
-  background: var(--warn-bg);
+  background: var(--surface);
 }
 
 .badge-won {
-  color: var(--good);
+  color: var(--gain);
 }
 
 .badge-lost {
-  color: var(--bad);
+  color: var(--loss);
 }
 
 .notice {
@@ -146,8 +186,8 @@ button:disabled {
 }
 
 .notice-error {
-  border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent);
-  background: color-mix(in srgb, var(--bad) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--loss) 40%, transparent);
+  background: color-mix(in srgb, var(--loss) 8%, transparent);
 }
 
 /* Header */
@@ -236,7 +276,7 @@ button:disabled {
 }
 
 .story-card:hover {
-  border-color: var(--accent);
+  border-color: var(--muted);
 }
 
 .story-card-head {
@@ -259,7 +299,6 @@ button:disabled {
 }
 
 .story-card-action {
-  color: var(--accent);
   font-weight: 600;
 }
 
@@ -299,12 +338,12 @@ button:disabled {
 }
 
 .score-up {
-  color: var(--good);
+  color: var(--gain);
 }
 
 .score-down,
 .score-risk {
-  color: var(--bad);
+  color: var(--loss);
 }
 
 .score-flat {
@@ -322,12 +361,12 @@ button:disabled {
 .score-bar span {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--muted);
   transition: width 0.4s ease;
 }
 
 .score-risk .score-bar span {
-  background: var(--bad);
+  background: var(--loss);
 }
 
 /* Story */
@@ -356,7 +395,7 @@ button:disabled {
 }
 
 .turning-point-year {
-  color: var(--accent);
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -366,7 +405,7 @@ button:disabled {
   z-index: 1;
   padding: 0.75rem 1rem;
   margin: 0 -1rem 1rem;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  background: color-mix(in srgb, var(--page) 92%, transparent);
   backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--line);
 }
@@ -405,7 +444,7 @@ button:disabled {
 .turn-streaming .story-text p:last-child::after {
   content: '▍';
   margin-left: 0.1rem;
-  color: var(--accent);
+  color: var(--muted);
   animation: blink 1s steps(2) infinite;
 }
 
@@ -418,8 +457,8 @@ button:disabled {
 .turn-decision {
   margin: 0.5rem 0 0;
   padding: 0.6rem 0.9rem;
-  border-left: 3px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  border-left: 3px solid var(--brass);
+  background: var(--brass-wash);
   border-radius: 0 8px 8px 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -454,7 +493,7 @@ button:disabled {
 }
 
 .counter-full {
-  color: var(--bad);
+  color: var(--loss);
 }
 
 .end-screen {
@@ -474,11 +513,11 @@ button:disabled {
 }
 
 .end-won .end-result {
-  color: var(--good);
+  color: var(--gain);
 }
 
 .end-lost .end-result {
-  color: var(--bad);
+  color: var(--loss);
 }
 
 .end-screen h2 {
@@ -582,7 +621,7 @@ button:disabled {
 }
 
 .candidate button:hover {
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .candidate button span {
@@ -622,8 +661,8 @@ legend {
 }
 
 .choice:has(input:checked) {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 
 .choice input {
