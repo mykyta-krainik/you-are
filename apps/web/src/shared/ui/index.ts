@@ -17,6 +17,7 @@ export { Hint } from './hint';
 export { Input } from './input';
 export { Label } from './label';
 export { Page } from './page';
+export { PasswordInput } from './password-input';
 export { RadioGroup, RadioGroupChoice } from './radio-group';
 export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select';
 export { SelectPlaceholder } from './select-placeholder';

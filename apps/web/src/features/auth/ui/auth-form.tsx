@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/shared/api';
 import { ROUTES } from '@/shared/config';
-import { Button, ErrorNotice, Input, Label } from '@/shared/ui';
+import { Button, ErrorNotice, Input, Label, PasswordInput } from '@/shared/ui';
 import { login, register } from '../api/auth-api';
 import { switchAccount } from '../model/switch-account';
 
@@ -64,17 +64,17 @@ export function AuthForm({ mode }: { mode: keyof typeof FORMS }) {
         Email
         <Input name="email" type="email" autoComplete="email" maxLength={LIMITS.emailMaxChars} required />
       </Label>
-      <Label>
-        Password
-        <Input
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="password">Password</Label>
+        <PasswordInput
+          id="password"
           name="password"
-          type="password"
           autoComplete={form.passwordAutoComplete}
           minLength={form.passwordMin}
           maxLength={LIMITS.passwordMaxChars}
           required
         />
-      </Label>
+      </div>
       {error && <ErrorNotice error={{ message: error }} />}
       <Button type="submit" variant="outline" disabled={pending}>
         {pending ? 'Please wait…' : form.submit}

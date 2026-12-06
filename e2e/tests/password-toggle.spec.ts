@@ -23,10 +23,15 @@ for (const [path, heading] of [
 }
 
 test('the reveal button does not submit the form', async ({ page }) => {
+  const logins: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/auth/login')) logins.push(request.url());
+  });
   await page.goto('/login');
   await page.getByLabel('Email').fill('nobody@example.com');
   await page.getByLabel('Password').fill('e2e-password-1');
   await page.getByRole('button', { name: 'Show password' }).click();
-  await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByLabel('Password')).toHaveAttribute('type', 'text');
+  await page.waitForTimeout(500);
+  expect(logins).toEqual([]);
 });
