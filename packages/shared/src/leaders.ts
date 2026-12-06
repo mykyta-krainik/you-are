@@ -14,19 +14,32 @@ export const LeaderSearchQuerySchema = z.object({
 });
 export type LeaderSearchQuery = z.infer<typeof LeaderSearchQuerySchema>;
 
+/** The article's lead image, as a small Wikimedia thumbnail the browser loads directly. */
+export const ThumbnailSchema = z.object({
+  url: z.url(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+export type Thumbnail = z.infer<typeof ThumbnailSchema>;
+
 /** One Wikipedia search hit. `wikiLang` is `en` when the chosen edition had no match. */
 export const LeaderCandidateSchema = z.object({
   wikiLang: LangSchema,
   pageId: PageIdSchema,
   title: z.string(),
-  /** Plain text, HTML already stripped by the server. */
-  snippet: z.string(),
+  /** Wikipedia's one-line description of the person ("American business executive (born 1960)"); null when it has none. */
+  description: z.string().nullable(),
+  /** Null when the article has no lead image. */
+  thumbnail: ThumbnailSchema.nullable(),
   url: z.url(),
 });
 export type LeaderCandidate = z.infer<typeof LeaderCandidateSchema>;
 
 export const LeaderSearchResponseSchema = z.object({
+  /** Exact title matches first, then Wikipedia's own ranking. Disambiguation pages are not listed. */
   candidates: z.array(LeaderCandidateSchema),
+  /** Page ID of the one candidate whose title is exactly the query; null when none or several are. */
+  exactPageId: PageIdSchema.nullable(),
 });
 export type LeaderSearchResponse = z.infer<typeof LeaderSearchResponseSchema>;
 

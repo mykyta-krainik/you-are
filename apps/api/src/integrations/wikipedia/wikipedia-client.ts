@@ -1,9 +1,16 @@
-import { LANGS, type Lang } from '@you-are/shared';
+import { LANGS, type Lang, type Thumbnail } from '@you-are/shared';
 import { z } from 'zod';
 import { DomainError } from '../../domain/errors';
 
-/** One search hit; `snippet` is plain text with Wikipedia's HTML highlighting stripped. */
-export type WikiSearchHit = { pageId: number; title: string; snippet: string };
+/** One search hit, in Wikipedia's ranking. Disambiguation pages are never returned. */
+export type WikiSearchHit = {
+  pageId: number;
+  title: string;
+  /** Wikipedia's short description of the topic; null when the article has none. */
+  description: string | null;
+  /** The article's lead image; null when it has none. */
+  thumbnail: Thumbnail | null;
+};
 
 export type WikiArticle = {
   wikiLang: Lang;
@@ -31,13 +38,36 @@ export type WikipediaClientOptions = {
 };
 
 const SEARCH_LIMIT = 8;
+/** Wikimedia serves thumbnails at this width; the candidate card shows them at about 56 CSS pixels. */
+const THUMBNAIL_WIDTH = 120;
 const TIMEOUT_MS = 10_000;
 
-const SearchResponseSchema = z.object({
-  query: z.object({
-    search: z.array(z.object({ pageid: z.number().int().positive(), title: z.string(), snippet: z.string() })),
-  }),
-});
+// With no match the API leaves out `query` altogether, but it still says `batchcomplete`. An error body (the API
+// answers those with HTTP 200 as well) has neither, so it is not mistaken for "no results".
+const SearchResponseSchema = z
+  .object({
+    batchcomplete: z.boolean().optional(),
+    error: z.unknown().optional(),
+    query: z
+      .object({
+        pages: z
+          .array(
+            z.object({
+              pageid: z.number().int().positive(),
+              title: z.string(),
+              index: z.number().int(),
+              description: z.string().optional(),
+              thumbnail: z
+                .object({ source: z.string(), width: z.number().int().positive(), height: z.number().int().positive() })
+                .optional(),
+              pageprops: z.object({ disambiguation: z.unknown().optional() }).optional(),
+            }),
+          )
+          .default([]),
+      })
+      .optional(),
+  })
+  .refine((body) => body.error === undefined && (body.query !== undefined || body.batchcomplete === true));
 
 const PageSchema = z.object({
   pageid: z.number().int().positive().optional(),
@@ -51,18 +81,6 @@ const PageSchema = z.object({
 const ArticleResponseSchema = z.object({
   query: z.object({ pages: z.array(PageSchema).default([]) }),
 });
-
-const ENTITIES: Record<string, string> = { quot: '"', amp: '&', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
-
-function decodeEntities(text: string): string {
-  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
-    if (name[0] !== '#') return ENTITIES[name.toLowerCase()] ?? entity;
-    const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
-    return Number.isInteger(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
-  });
-}
-
-const toPlainText = (html: string) => decodeEntities(html.replace(/<[^>]*>/g, ''));
 
 const upstreamFailed = (cause?: unknown) => {
   const error = new DomainError('upstream_failed', 'Wikipedia request failed');
@@ -80,6 +98,20 @@ export function createWikipediaClient(options: WikipediaClientOptions): Wikipedi
         : `${options.baseUrlOverride}/${lang}/w/api.php`,
     ]),
   ) as Record<Lang, string>;
+
+  /** Only Wikimedia's own hosts, over https, so the browser never loads an image from anywhere else. */
+  function acceptThumbnail(thumbnail: { source: string; width: number; height: number } | undefined): Thumbnail | null {
+    if (!thumbnail) return null;
+    let url: URL;
+    try {
+      url = new URL(thumbnail.source);
+    } catch {
+      return null;
+    }
+    const local = options.baseUrlOverride !== null && url.origin === new URL(options.baseUrlOverride).origin;
+    const wikimedia = url.protocol === 'https:' && (url.hostname === 'wikimedia.org' || url.hostname.endsWith('.wikimedia.org'));
+    return local || wikimedia ? { url: url.href, width: thumbnail.width, height: thumbnail.height } : null;
+  }
 
   async function query<T>(wikiLang: Lang, params: Record<string, string>, schema: z.ZodType<T>): Promise<T> {
     const endpoint = endpoints[wikiLang];
@@ -103,12 +135,30 @@ export function createWikipediaClient(options: WikipediaClientOptions): Wikipedi
 
   return {
     async search(wikiLang, text) {
+      // One request: the search is the page set, so the descriptions, thumbnails and disambiguation flags come with it.
       const { query: result } = await query(
         wikiLang,
-        { list: 'search', srsearch: text, srlimit: String(SEARCH_LIMIT), srprop: 'snippet', utf8: '1' },
+        {
+          generator: 'search',
+          gsrsearch: text,
+          gsrlimit: String(SEARCH_LIMIT),
+          prop: 'pageimages|pageprops|description',
+          piprop: 'thumbnail',
+          pithumbsize: String(THUMBNAIL_WIDTH),
+          pilimit: String(SEARCH_LIMIT),
+          ppprop: 'disambiguation',
+        },
         SearchResponseSchema,
       );
-      return result.search.map((hit) => ({ pageId: hit.pageid, title: hit.title, snippet: toPlainText(hit.snippet) }));
+      return (result?.pages ?? [])
+        .filter((page) => page.pageprops?.disambiguation === undefined)
+        .sort((a, b) => a.index - b.index)
+        .map((page) => ({
+          pageId: page.pageid,
+          title: page.title,
+          description: page.description?.trim() || null,
+          thumbnail: acceptThumbnail(page.thumbnail),
+        }));
     },
 
     async getArticle(wikiLang, ref) {

@@ -1,8 +1,8 @@
 import {
   wikiPageUrl,
   type Lang,
-  type LeaderCandidate,
   type LeaderSearchQuery,
+  type LeaderSearchResponse,
   type TurningPoint,
   type TurningPointsParams,
   type TurningPointsResponse,
@@ -10,6 +10,7 @@ import {
 } from '@you-are/shared';
 import { containsEvidence, selectArticleText, SHORT_ARTICLE_CHARS } from '../../domain/article-text';
 import { DomainError } from '../../domain/errors';
+import { rankByExactTitle } from '../../domain/leader-match';
 import type { LlmGateway } from '../../integrations/llm/fallback';
 import type { WikipediaClient } from '../../integrations/wikipedia/wikipedia-client';
 import type { CachedArticle, WikiRepository } from '../../repositories/wiki-repository';
@@ -73,17 +74,21 @@ export function createLeadersService({ wiki, articles, repo, llmFor }: LeadersSe
   }
 
   return {
-    /** Searches the chosen edition, then English when it has no match (SPEC section 9). */
-    async search({ q, lang }: LeaderSearchQuery): Promise<{ candidates: LeaderCandidate[] }> {
+    /**
+     * Searches the chosen edition, then English when it has no match (SPEC section 9). `exactPageId` names the one
+     * candidate the client may take without asking.
+     */
+    async search({ q, lang }: LeaderSearchQuery): Promise<LeaderSearchResponse> {
       let wikiLang = lang;
       let hits = await wiki.search(wikiLang, q);
       if (hits.length === 0 && lang !== 'en') {
         wikiLang = 'en';
         hits = await wiki.search(wikiLang, q);
       }
-      return {
-        candidates: hits.map((hit) => ({ wikiLang, ...hit, url: wikiPageUrl(wikiLang, hit.pageId) })),
-      };
+      return rankByExactTitle(
+        q,
+        hits.map((hit) => ({ wikiLang, ...hit, url: wikiPageUrl(wikiLang, hit.pageId) })),
+      );
     },
 
     /** Cached per (wikiLang, pageId, lang); otherwise generated from the source article. */

@@ -5,14 +5,18 @@
 //   WIKI_BASE_URL_OVERRIDE=http://localhost:4200 pnpm --filter @you-are/api dev
 //
 // Serves /{en|uk|pt}/w/api.php with the query shapes the api's Wikipedia client sends:
-//   list=search&srsearch=<q>                         search within one edition
+//   generator=search&gsrsearch=<q>&prop=pageimages|pageprops|description   search within one edition, with the
+//                                                    one-line description, lead-image thumbnail and disambiguation flag
 //   prop=extracts|langlinks&pageids=<id>|titles=<t>  plain-text extract and the English link
+// and /thumb/<pageid>.svg, the placeholder portraits that stand in for the thumbnails.
 //
 // Fixtures (wikiLang/pageId):
 //   en/1001 Marta Kovalenko  business leader, long article
 //   uk/2001 Марта Коваленко  short article (< 3000 chars) linked to en "Marta Kovalenko": English fallback
 //   pt/3001 Rui Almeida      business leader, Portuguese only
-//   en/1002 Elena Voss       a poet: the mock LLM answers isBusinessLeader=false
+//   en/1002 Elena Voss       a poet: the mock LLM answers isBusinessLeader=false; the only fixture with no image
+//   en/1003 Ivan Kovalenko   a second business leader, so "Kovalenko" has two candidates and no exact title
+//   en/1004 Kovalenko        a disambiguation page: found by the search, flagged, never listed by the api
 // A query with no hit in the chosen edition returns no results, e.g. "Elena Voss" in uk.
 
 import { createServer } from 'node:http';
@@ -150,52 +154,98 @@ const ELENA_EN = [
   'Fictional article used for local testing of the You Are stories app.',
 ].join('\n');
 
-/** Every page per edition. `langlinks` lists links to other editions. */
+const IVAN_EN = [
+  'Ivan Kovalenko (born 3 May 1949) is a Ukrainian shipping entrepreneur who ran the Danube Lines ferry company for thirty years.',
+  '',
+  '== Career ==',
+  'In 1991 Kovalenko bought two ferries from a state shipping agency and started Danube Lines.',
+  'In 2005 he sold a minority stake to a regional bank to pay for new vessels.',
+  '',
+  '== References ==',
+  'Fictional article used for local testing of the You Are stories app.',
+].join('\n');
+
+const KOVALENKO_DISAMBIGUATION_EN = [
+  'Kovalenko is a Ukrainian surname. It may refer to:',
+  '',
+  'Ivan Kovalenko, a shipping entrepreneur',
+  'Marta Kovalenko, a logistics executive',
+].join('\n');
+
+/**
+ * Every page per edition. `langlinks` lists links to other editions; `description` is the Wikidata one-liner;
+ * `image: false` means no lead image; `disambiguation: true` marks a disambiguation page.
+ */
 export const pages = {
   en: [
-    { pageid: 1001, title: 'Marta Kovalenko', extract: MARTA_EN, langlinks: [{ lang: 'uk', title: 'Марта Коваленко' }] },
-    { pageid: 1002, title: 'Elena Voss', extract: ELENA_EN, langlinks: [] },
+    {
+      pageid: 1001,
+      title: 'Marta Kovalenko',
+      description: 'Ukrainian-born business executive (born 1971)',
+      extract: MARTA_EN,
+      langlinks: [{ lang: 'uk', title: 'Марта Коваленко' }],
+    },
+    { pageid: 1002, title: 'Elena Voss', description: 'Austrian poet and translator', image: false, extract: ELENA_EN, langlinks: [] },
+    { pageid: 1003, title: 'Ivan Kovalenko', description: 'Ukrainian shipping entrepreneur (born 1949)', extract: IVAN_EN, langlinks: [] },
+    {
+      pageid: 1004,
+      title: 'Kovalenko',
+      description: 'Topics referred to by the same term',
+      image: false,
+      disambiguation: true,
+      extract: KOVALENKO_DISAMBIGUATION_EN,
+      langlinks: [],
+    },
   ],
-  uk: [{ pageid: 2001, title: 'Марта Коваленко', extract: MARTA_UK, langlinks: [{ lang: 'en', title: 'Marta Kovalenko' }] }],
-  pt: [{ pageid: 3001, title: 'Rui Almeida', extract: RUI_PT, langlinks: [] }],
+  uk: [
+    {
+      pageid: 2001,
+      title: 'Марта Коваленко',
+      description: 'українська підприємиця',
+      extract: MARTA_UK,
+      langlinks: [{ lang: 'en', title: 'Marta Kovalenko' }],
+    },
+  ],
+  pt: [{ pageid: 3001, title: 'Rui Almeida', description: 'empresário português', extract: RUI_PT, langlinks: [] }],
 };
+
+/** A placeholder portrait, 120x150 like a real thumbnail: initials on a tinted ground. */
+export function thumbnailSvg(page) {
+  const initials = page.title
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="150" viewBox="0 0 120 150"><rect width="120" height="150" fill="#2A3E46"/><text x="60" y="88" text-anchor="middle" font-family="sans-serif" font-size="44" fill="#C9A24B">${escapeHtml(initials)}</text></svg>`;
+}
 
 const escapeHtml = (text) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function snippetFor(page, terms) {
-  const text = page.extract.replace(/\s+/g, ' ');
-  const lower = text.toLowerCase();
-  const at = terms.map((term) => lower.indexOf(term)).find((index) => index >= 0) ?? 0;
-  const start = Math.max(0, at - 40);
-  const window = escapeHtml(text.slice(start, start + 160));
-  const pattern = new RegExp(`(${terms.map((term) => escapeRegExp(escapeHtml(term))).join('|')})`, 'gi');
-  return window.replace(pattern, '<span class="searchmatch">$1</span>');
-}
-
-function search(edition, params) {
-  const terms = (params.get('srsearch') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-  const limit = Number(params.get('srlimit') ?? 10);
+function search(edition, params, origin) {
+  const terms = (params.get('gsrsearch') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  const limit = Number(params.get('gsrlimit') ?? 10);
   const hits = terms.length
     ? edition.filter((page) => {
         const haystack = `${page.title}\n${page.extract}`.toLowerCase();
         return terms.every((term) => haystack.includes(term));
       })
     : [];
+  // Like the real API, a search with no hit has no `query` at all.
+  if (hits.length === 0) return { batchcomplete: true };
   return {
     batchcomplete: true,
     query: {
-      searchinfo: { totalhits: hits.length },
-      search: hits.slice(0, limit).map((page) => ({
+      pages: hits.slice(0, limit).map((page, index) => ({
+        pageid: page.pageid,
         ns: 0,
         title: page.title,
-        pageid: page.pageid,
-        size: page.extract.length,
-        wordcount: page.extract.split(/\s+/).length,
-        snippet: snippetFor(page, terms),
-        timestamp: '2026-01-01T00:00:00Z',
+        index: index + 1,
+        ...(page.description ? { description: page.description } : {}),
+        ...(page.image === false ? {} : { thumbnail: { source: `${origin}/thumb/${page.pageid}.svg`, width: 120, height: 150 } }),
+        ...(page.disambiguation ? { pageprops: { disambiguation: '' } } : {}),
       })),
     },
   };
@@ -225,20 +275,27 @@ const error = (status, code, info) => ({ status, body: { error: { code, info } }
 
 /** Pure request handler: a URL (absolute, or a path with query) to `{status, body}`. */
 export function handleWikipediaRequest(url) {
-  const parsed = new URL(String(url), 'http://localhost');
+  const parsed = new URL(String(url), 'http://localhost:4200');
   const match = /^\/(en|uk|pt)\/w\/api\.php$/.exec(parsed.pathname);
   if (!match) return error(404, 'notfound', `No mock edition at ${parsed.pathname}`);
   const edition = pages[match[1]];
   const params = parsed.searchParams;
   if (params.get('action') !== 'query') return error(400, 'badvalue', 'Only action=query is mocked');
-  if (params.get('list') === 'search') return { status: 200, body: search(edition, params) };
+  if (params.get('generator') === 'search') return { status: 200, body: search(edition, params, parsed.origin) };
   if (params.has('pageids') || params.has('titles')) return { status: 200, body: extracts(edition, params) };
-  return error(400, 'badvalue', 'Mock supports list=search or prop=extracts with pageids or titles');
+  return error(400, 'badvalue', 'Mock supports generator=search or prop=extracts with pageids or titles');
 }
 
 function serve(port) {
   const server = createServer((request, response) => {
-    const { status, body } = handleWikipediaRequest(request.url ?? '/');
+    const thumbnail = /^\/thumb\/(\d+)\.svg$/.exec(request.url ?? '');
+    if (thumbnail) {
+      const page = Object.values(pages).flat().find((candidate) => String(candidate.pageid) === thumbnail[1]);
+      response.writeHead(page ? 200 : 404, { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=3600' });
+      response.end(page ? thumbnailSvg(page) : '');
+      return;
+    }
+    const { status, body } = handleWikipediaRequest(`http://localhost:${port}${request.url ?? '/'}`);
     response.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
     response.end(JSON.stringify(body));
   });
