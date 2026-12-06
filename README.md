@@ -25,6 +25,7 @@ To use a real model, set `LLM_PROVIDER` (`openrouter` or `gemini`), `LLM_MODEL` 
 | `pnpm typecheck` | `tsc` in every package |
 | `pnpm test` | Vitest: unit tests and HTTP-level API tests against a real local Postgres |
 | `pnpm test:e2e` | Playwright against the mock LLM and mock Wikipedia |
+| `pnpm --filter @you-are/api build:vercel` | Bundles the api into the Vercel function in `apps/api/.vercel/output` |
 | `scripts/smoke.sh [web-url]` | Auth and streaming check through the web rewrite |
 | `node scripts/demo-stories.mjs <api-url>` | Plays a full win, loss, endless, `uk` and `pt` story against a running api |
 
@@ -39,7 +40,7 @@ packages/shared   Zod schemas, types and game constants used by both apps
 ```
 
 - **Backend layers** (`apps/api/src`): `routes -> services -> repositories / integrations`, with a pure `domain`. Services get repositories and integrations as injected interfaces. `eslint-plugin-boundaries` fails the build on a wrong import.
-- **Frontend**: Feature-Sliced Design, checked by Steiger. Controls are shadcn/ui components on Base UI in `apps/web/src/shared/ui`. Those, the header, the page layouts and the story view are styled with Tailwind v4 utilities in their components (no preflight). Only the theme toggle, the tokens and the element defaults are hand-written CSS in `src/app/styles/globals.css`, in cascade layers below Tailwind's utilities. See [apps/web/BRAND.md](apps/web/BRAND.md).
+- **Frontend**: Feature-Sliced Design, checked by Steiger. Controls are shadcn/ui components on Base UI in `apps/web/src/shared/ui`. Those, the header, the page layouts and the story view are styled with Tailwind v4 utilities in their components (no preflight). Only the theme toggle, the tokens and the element defaults are hand-written CSS in `src/app/styles/globals.css`, in cascade layers below Tailwind's utilities. Every radius is one token (22px, so buttons and fields are pills), and icons come from `lucide-react`. The header lives in the root layout. The story page keeps its decision form in view, follows the stream after a submit, and has a Rounds menu. See [apps/web/BRAND.md](apps/web/BRAND.md).
 - **Contract first**: every request, response and SSE event is a Zod schema in `packages/shared`. Both apps parse against it.
 
 Key decisions and their trade-offs:
@@ -55,6 +56,8 @@ Key decisions and their trade-offs:
 | `postgres` driver, not Neon's HTTP driver | Generation needs real multi-statement transactions | Pooled connection string on Neon, `prepare: false` |
 | `LLM_PROVIDER=mock` is a real provider | Deterministic E2E and demos with no key. Markers in a decision such as `[mock:lose]` or `[mock:fail-once]` force edge cases | One more adapter to maintain |
 | Tailwind for everything but the theme toggle, the tokens and the element defaults, which are CSS in layers below its utilities | The toggle follows `data-theme` on `<html>`, which a utility would only wrap, and no page rule can override a component | Two ways to style. `cn` does not merge Tailwind classes (saves 11 KB gzip), so a caller may only add properties the component leaves unset |
+| The api is bundled into one Vercel function | `vercel build` type-checks and emits the api with Node's ESM rules, where extensionless imports and `@you-are/shared` (TypeScript source in `node_modules`) cannot load. `apps/api/scripts/build-vercel.ts` bundles `src/handler.ts` with esbuild into a Build Output v3 function and routes every path to it. `vercel.json` sets `framework: null` so Vercel does not add its Fastify builder, which wants an entry file that imports `fastify` | The function is a 4 MB bundle with no `node_modules` to trace, and the build depends on `esbuild`. Checked with the real `vercel build` and by serving requests through the bundle locally, not yet on Vercel |
+| Story turns use minimal reasoning and a per-language output cap | OpenRouter's Sonnet cannot turn reasoning off, and reasoning tokens counted against the output cap, so a turn could end before its metadata. `effort: 'minimal'` measured 0 reasoning tokens. Caps are 1500 (`en`), 1700 (`pt`) and 2600 (`uk`) tokens for a turn, with a smaller one for the repair call. A reply cut off at the cap is its own failure, not "invalid data" | Ukrainian text takes more tokens, so the caps differ by language and need raising for a model that writes longer. The Gemini provider has not been changed |
 | The story language Select loads on its own chunk | Base UI's Select is about 35 KB gzip, more than the rest of shadcn/ui on the page | Until the chunk arrives a look-alike placeholder holds its place and cannot be opened |
 | Search takes only an exact title | Wikipedia gives the best-known person the bare title ("Tim Cook") and qualifies the rest, so one exact title is a safe pick, and "Choose someone else" brings back the list. Several or no exact titles always show the list | A person known by another name ("Timothy Cook") gets the list, not a pick |
 | The exact match is checked to be a person | Wikipedia's search returns each hit's Wikidata item, and one small Wikidata request (`wbgetclaims`, only "instance of") says whether the one exact title is a human. Only a confirmed human is taken without asking; a topic that is not a person ("Broom" the tool) is dropped from the list | One more request per search that has an exact title. If Wikidata cannot answer (down, throttled, no item), the page stays in the list but is not auto-picked. The other hits are not checked: asking about all 8 trips Wikimedia's rate limit for unidentified clients, so the player can still pick a non-person from the list and meet the error at the turning-point step |
@@ -82,11 +85,12 @@ Where AI was wrong, and how it was caught:
 
 ## How results were verified
 
-- 158 API tests and 32 web tests, plus the E2E. The API tests run through the HTTP surface against a real Postgres with a fresh database per file. They cover ownership (404), duplicate decisions (409), retry of failed and stale turns, a client disconnecting mid-stream, and 429 with `Retry-After`. The disconnect test was checked by breaking the behaviour on purpose and watching it fail.
+- 171 API tests, 45 web tests and 32 E2E tests. The API tests run through the HTTP surface against a real Postgres with a fresh database per file. They cover ownership (404), duplicate decisions (409), retry of failed and stale turns, a client disconnecting mid-stream, and 429 with `Retry-After`. The disconnect test was checked by breaking the behaviour on purpose and watching it fail.
 - The stream parser is tested with the separator split at every byte offset, so `<<<META>>>` never reaches a client.
 - `scripts/demo-stories.mjs` plays full stories against a running api: a win at round 10, a loss with deltas clamped to -20, 12 endless rounds, and `uk` and `pt` stories.
 - A browser run at desktop and 390px width covered register, search, 2 decisions, reload and resume, a mid-stream failure and retry, an interrupted turn, a 429 countdown, win and loss screens, and a Ukrainian story with the English-fallback note.
 - A deliberate wrong import was shown to fail `pnpm lint`.
+- The real `vercel build` exits 0 with no type errors, and the bundle it produces answered requests locally (`/api/auth/me` returned the 401 from the shared schemas).
 
 **Not verified yet:** real OpenRouter or Gemini output, the production deploy (streaming through the rewrite, cookies, client IP, the function surviving a disconnect), the fact-check of turning points for 5 leaders, and the manual prompt-injection checks.
 
