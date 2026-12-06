@@ -58,6 +58,10 @@ One centred column, whatever the window: `--page-width` (46rem) holds the header
 
 Brass is for the player's words and the primary action only. The player's decision appears in the story under the brass wash, in Onest, the face it was typed in. When the player sends a decision, the wash sweeps across once. With `prefers-reduced-motion`, it appears without the sweep. The focus ring also uses brass, because the ring marks where the player acts, and so does the 2px bar under the active option of the theme toggle, a choice the player made. Links use ink with an underline, never brass.
 
+## Deciding
+
+The decision box is sticky: it stays at the foot of the screen on an opaque page-coloured bar with a 1px `--line` rule on top, no shadow, so the story is read above it and answered below it. It starts two rows high and grows with the text up to 40% of the screen, then scrolls inside. The question's row carries the **Rounds** menu at its right end: the opening and every round with the decision made in it, the newest marked **Current**. It appears once there is a second round to go to, and the row keeps its height before that. Choosing a round scrolls that turn in below the sticky ledger. Sending a decision scrolls to the bottom and the page follows the new text until the reader scrolls up; with `prefers-reduced-motion` it jumps instead of gliding. The finished story has no box and nothing sticky.
+
 ## Components
 
 Controls are [shadcn/ui](https://ui.shadcn.com) components on Base UI, in `src/shared/ui` and exported from its `index.ts`. Tailwind v4 styles them, the header, the page layouts (`Page`, the one centred column, is in `shared/ui`) and the story view (the reading column, lit decisions, ledger strip, end screen); it scans all of `src`, and there is no preflight. The theme toggle (it follows `data-theme`), the tokens and the element defaults are hand-written CSS in `globals.css`, in the `base` and `app` cascade layers below Tailwind's `utilities`, so they cannot override a component. A layered rule can still fill a property a component leaves unset, so `globals.css` styles no bare control beyond the font reset.
