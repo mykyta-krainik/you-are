@@ -8,6 +8,7 @@
 //   generator=search&gsrsearch=<q>&prop=pageimages|pageprops|description   search within one edition, with the
 //                                                    one-line description, lead-image thumbnail and disambiguation flag
 //   prop=extracts|langlinks&pageids=<id>|titles=<t>  plain-text extract and the English link
+// and /wikidata/w/api.php?action=wbgetclaims&entity=<Q>&property=P31, the "instance of" claims that say whether a page is a human.
 // and /thumb/<pageid>.svg, the placeholder portraits that stand in for the thumbnails.
 //
 // Fixtures (wikiLang/pageId):
@@ -17,6 +18,9 @@
 //   en/1002 Elena Voss       a poet: the mock LLM answers isBusinessLeader=false; the only fixture with no image
 //   en/1003 Ivan Kovalenko   a second business leader, so "Kovalenko" has two candidates and no exact title
 //   en/1004 Kovalenko        a disambiguation page: found by the search, flagged, never listed by the api
+//   en/1005 Broom            the cleaning tool: an exact title that is not a person
+//   en/1006 Sam Broom        a person whose surname is that title
+//   en/1007 Noor Haddad      a person whose article has no Wikidata item, so nothing says whether it is a human
 // A query with no hit in the chosen edition returns no results, e.g. "Elena Voss" in uk.
 
 import { createServer } from 'node:http';
@@ -174,7 +178,8 @@ const KOVALENKO_DISAMBIGUATION_EN = [
 
 /**
  * Every page per edition. `langlinks` lists links to other editions; `description` is the Wikidata one-liner;
- * `image: false` means no lead image; `disambiguation: true` marks a disambiguation page.
+ * `image: false` means no lead image; `disambiguation: true` marks a disambiguation page; `qid` is its Wikidata item
+ * (absent: no item) and `human: false` makes that item something other than a person.
  */
 export const pages = {
   en: [
@@ -183,17 +188,60 @@ export const pages = {
       title: 'Marta Kovalenko',
       description: 'Ukrainian-born business executive (born 1971)',
       extract: MARTA_EN,
+      qid: 'Q9001001',
       langlinks: [{ lang: 'uk', title: 'Марта Коваленко' }],
     },
-    { pageid: 1002, title: 'Elena Voss', description: 'Austrian poet and translator', image: false, extract: ELENA_EN, langlinks: [] },
-    { pageid: 1003, title: 'Ivan Kovalenko', description: 'Ukrainian shipping entrepreneur (born 1949)', extract: IVAN_EN, langlinks: [] },
+    {
+      pageid: 1002,
+      title: 'Elena Voss',
+      description: 'Austrian poet and translator',
+      image: false,
+      qid: 'Q9001002',
+      extract: ELENA_EN,
+      langlinks: [],
+    },
+    {
+      pageid: 1003,
+      title: 'Ivan Kovalenko',
+      description: 'Ukrainian shipping entrepreneur (born 1949)',
+      qid: 'Q9001003',
+      extract: IVAN_EN,
+      langlinks: [],
+    },
     {
       pageid: 1004,
       title: 'Kovalenko',
       description: 'Topics referred to by the same term',
       image: false,
       disambiguation: true,
+      qid: 'Q9001004',
       extract: KOVALENKO_DISAMBIGUATION_EN,
+      langlinks: [],
+    },
+    {
+      pageid: 1005,
+      title: 'Broom',
+      description: 'Cleaning tool for floor',
+      image: false,
+      qid: 'Q9001005',
+      human: false,
+      extract: 'A broom is a cleaning tool consisting of stiff fibres attached to, and roughly parallel to, a cylindrical handle.',
+      langlinks: [],
+    },
+    {
+      pageid: 1006,
+      title: 'Sam Broom',
+      description: 'Canadian entrepreneur (born 1962)',
+      qid: 'Q9001006',
+      extract: 'Sam Broom (born 1962) is a Canadian entrepreneur who founded the Lakeshore Ferries company.',
+      langlinks: [],
+    },
+    {
+      pageid: 1007,
+      title: 'Noor Haddad',
+      description: 'Jordanian entrepreneur (born 1975)',
+      image: false,
+      extract: 'Noor Haddad (born 1975) is a Jordanian entrepreneur who founded the Petra Dates trading company.',
       langlinks: [],
     },
   ],
@@ -203,10 +251,13 @@ export const pages = {
       title: 'Марта Коваленко',
       description: 'українська підприємиця',
       extract: MARTA_UK,
+      qid: 'Q9001001',
       langlinks: [{ lang: 'en', title: 'Marta Kovalenko' }],
     },
   ],
-  pt: [{ pageid: 3001, title: 'Rui Almeida', description: 'empresário português', extract: RUI_PT, langlinks: [] }],
+  pt: [
+    { pageid: 3001, title: 'Rui Almeida', description: 'empresário português', qid: 'Q9003001', extract: RUI_PT, langlinks: [] },
+  ],
 };
 
 /** A placeholder portrait, 120x150 like a real thumbnail: initials on a tinted ground. */
@@ -245,7 +296,9 @@ function search(edition, params, origin) {
         index: index + 1,
         ...(page.description ? { description: page.description } : {}),
         ...(page.image === false ? {} : { thumbnail: { source: `${origin}/thumb/${page.pageid}.svg`, width: 120, height: 150 } }),
-        ...(page.disambiguation ? { pageprops: { disambiguation: '' } } : {}),
+        ...(page.disambiguation || page.qid
+          ? { pageprops: { ...(page.disambiguation ? { disambiguation: '' } : {}), ...(page.qid ? { wikibase_item: page.qid } : {}) } }
+          : {}),
       })),
     },
   };
@@ -271,11 +324,25 @@ function extracts(edition, params) {
   return { batchcomplete: true, query: { pages: [page] } };
 }
 
+/** What Wikidata says an item is an instance of: Q5 for a human, Q23691 for a broom's kind of thing. */
+function claims(params) {
+  const page = Object.values(pages).flat().find((candidate) => candidate.qid === params.get('entity'));
+  if (!page) return error(200, 'no-such-entity', 'Could not find an entity with the ID');
+  const instanceOf = page.human === false ? 'Q23691' : 'Q5';
+  const claim = { mainsnak: { snaktype: 'value', property: 'P31', datavalue: { value: { 'entity-type': 'item', id: instanceOf }, type: 'wikibase-entityid' } }, type: 'statement', rank: 'normal' };
+  return { status: 200, body: { claims: { P31: [claim] } } };
+}
+
 const error = (status, code, info) => ({ status, body: { error: { code, info } } });
 
 /** Pure request handler: a URL (absolute, or a path with query) to `{status, body}`. */
 export function handleWikipediaRequest(url) {
   const parsed = new URL(String(url), 'http://localhost:4200');
+  if (parsed.pathname === '/wikidata/w/api.php') {
+    return parsed.searchParams.get('action') === 'wbgetclaims'
+      ? claims(parsed.searchParams)
+      : error(400, 'badvalue', 'Only action=wbgetclaims is mocked');
+  }
   const match = /^\/(en|uk|pt)\/w\/api\.php$/.exec(parsed.pathname);
   if (!match) return error(404, 'notfound', `No mock edition at ${parsed.pathname}`);
   const edition = pages[match[1]];

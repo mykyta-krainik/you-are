@@ -38,6 +38,19 @@ describe('leader search', () => {
     expect(result.candidates.map((candidate) => candidate.title).sort()).toEqual(['Ivan Kovalenko', 'Marta Kovalenko']);
   });
 
+  it('does not take an exact title that is not a person, and does not list it', async () => {
+    const result = await search('broom');
+    // "Broom" is the cleaning tool: exactly the query, and not a human.
+    expect(result.exactPageId).toBeNull();
+    expect(result.candidates.map((candidate) => candidate.title)).toEqual(['Sam Broom']);
+  });
+
+  it('shows the list, not a pick, for a person whose article has no Wikidata item to confirm it', async () => {
+    const result = await search('Noor Haddad');
+    expect(result.exactPageId).toBeNull();
+    expect(result.candidates.map((candidate) => candidate.title)).toEqual(['Noor Haddad']);
+  });
+
   it('never lists a disambiguation page, even when its title is exactly the query', async () => {
     const result = await search('Kovalenko');
     expect(result.candidates.map((candidate) => candidate.pageId)).not.toContain(1004);
