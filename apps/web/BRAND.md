@@ -60,9 +60,9 @@ Brass is for the player's words and the primary action only. The player's decisi
 
 ## Components
 
-Controls are [shadcn/ui](https://ui.shadcn.com) components on Base UI, in `src/shared/ui` and exported from its `index.ts`. Tailwind v4 styles them, the header and the page layouts (`Page`, the one centred column, is in `shared/ui`); it scans all of `src`, and there is no preflight. The story's own look (reading column, lit decisions, ledger strip, end screen), the theme toggle, the tokens and the element defaults are hand-written CSS in `globals.css`, in the `base` and `app` cascade layers below Tailwind's `utilities`, so they cannot override a component. A layered rule can still fill a property a component leaves unset, so `globals.css` styles no bare control beyond the font reset.
+Controls are [shadcn/ui](https://ui.shadcn.com) components on Base UI, in `src/shared/ui` and exported from its `index.ts`. Tailwind v4 styles them, the header, the page layouts (`Page`, the one centred column, is in `shared/ui`) and the story view (the reading column, lit decisions, ledger strip, end screen); it scans all of `src`, and there is no preflight. The theme toggle (it follows `data-theme`), the tokens and the element defaults are hand-written CSS in `globals.css`, in the `base` and `app` cascade layers below Tailwind's `utilities`, so they cannot override a component. A layered rule can still fill a property a component leaves unset, so `globals.css` styles no bare control beyond the font reset.
 
-shadcn's colour names map onto the tokens above. Tailwind's palette, shadows and radii are cleared, so `bg-zinc-900` or `shadow-md` produce nothing.
+shadcn's colour names map onto the tokens above, plus `loss` and `lit` (the player's words on the brass wash), and `blink` and `lit` are the story's two animations. Tailwind's palette, shadows and radii are cleared, so `bg-zinc-900` or `shadow-md` produce nothing.
 
 | shadcn | Token |
 | --- | --- |

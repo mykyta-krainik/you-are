@@ -7,6 +7,8 @@ import { describeError, type ErrorInfo } from '@/shared/api';
 import { useCountdown } from '@/shared/lib';
 import { Button, ErrorNotice, Label, Textarea } from '@/shared/ui';
 
+const COUNTER = 'text-[0.875rem] tabular-nums';
+
 type Props = {
   storyId: StoryId;
   mode: Mode;
@@ -51,7 +53,7 @@ export function DecisionForm({ storyId, mode, round, generating, reload }: Props
     mode === 'realistic' ? `Decision ${round + 1} of ${SCORING.winRounds}: what do you do?` : 'What do you do?';
 
   return (
-    <form className="decision" onSubmit={submit} aria-busy={locked}>
+    <form className="flex flex-col gap-3" onSubmit={submit} aria-busy={locked}>
       <Label htmlFor="decision">{label}</Label>
       <Textarea
         id="decision"
@@ -65,14 +67,15 @@ export function DecisionForm({ storyId, mode, round, generating, reload }: Props
         aria-describedby="decision-count"
         placeholder={generating ? 'Wait for the scene to finish…' : 'Describe your decision in your own words.'}
       />
-      <div className="decision-footer">
-        <span id="decision-count" className={full ? 'counter counter-full' : 'counter'}>
+      <div className="flex items-center justify-between gap-4">
+        <span id="decision-count" className={full ? `${COUNTER} text-loss` : `${COUNTER} text-muted-foreground`}>
           {text.length} / {LIMITS.decisionChars}
         </span>
         <span className="sr-only" aria-live="polite">
           {full ? 'Character limit reached.' : ''}
         </span>
-        <Button type="submit" disabled={locked || waiting || !decision}>
+        {/* min-w holds its width while the label turns from Decide to Writing… and back. */}
+        <Button type="submit" className="min-w-30" disabled={locked || waiting || !decision}>
           {generating ? 'Writing…' : pending ? 'Sending…' : 'Decide'}
         </Button>
       </div>

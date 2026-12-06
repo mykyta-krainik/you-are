@@ -2,19 +2,21 @@ import type { Lang, TurningPoint } from '@you-are/shared';
 
 type Props = { turningPoint: TurningPoint; lang: Lang };
 
-function YearAndTitle({ turningPoint }: { turningPoint: TurningPoint }) {
+const YEAR = 'text-muted-foreground tabular-nums';
+
+function YearAndTitle({ turningPoint, yearClassName = YEAR }: { turningPoint: TurningPoint; yearClassName?: string }) {
   return (
     <>
-      <span className="turning-point-year">{turningPoint.year}</span> {turningPoint.title}
+      <span className={yearClassName}>{turningPoint.year}</span> {turningPoint.title}
     </>
   );
 }
 
-/** Year and title, written in the story language. */
+/** Year and title, written in the story language, as the subtitle of the story page. */
 export function TurningPointTitle({ turningPoint, lang }: Props) {
   return (
-    <p className="turning-point-title" lang={lang}>
-      <YearAndTitle turningPoint={turningPoint} />
+    <p className="m-0 font-serif text-[1.25rem] leading-[1.35] font-normal" lang={lang}>
+      <YearAndTitle turningPoint={turningPoint} yearClassName={`mr-2 font-sans text-[1rem] ${YEAR}`} />
     </p>
   );
 }
@@ -22,11 +24,11 @@ export function TurningPointTitle({ turningPoint, lang }: Props) {
 /** Year, title and description, written in the story language. Spans only, so it can sit inside a radio's label. */
 export function TurningPointSummary({ turningPoint, lang }: Props) {
   return (
-    <span className="turning-point" lang={lang}>
-      <span className="turning-point-title">
+    <span lang={lang}>
+      <span className="mb-1 block font-semibold">
         <YearAndTitle turningPoint={turningPoint} />
       </span>
-      <span className="turning-point-description">{turningPoint.description}</span>
+      <span className="mb-1 block">{turningPoint.description}</span>
     </span>
   );
 }

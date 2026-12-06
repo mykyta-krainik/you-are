@@ -2,9 +2,9 @@
    The theme toggle forces a scheme with data-theme on <html>. Brass belongs to the player's words,
    the primary action, the focus ring and the active theme mark, nothing else.
 
-   Controls, the header and the page layouts are styled with Tailwind utilities in their components. What
-   stays here is the story's own look (the reading column, lit decisions, ledger strip, end screen), the
-   theme toggle (it follows data-theme on <html>), the tokens and the element defaults. Every rule in this
+   Components, the header, the page layouts and the story view are styled with Tailwind utilities in their
+   components. What stays here is the theme toggle (it follows data-theme on <html>), the tokens, the
+   Tailwind theme that maps them, and the element defaults. Every rule in this
    file sits in a layer below Tailwind's utilities, so none of it can override a component's classes. It
    can still fill a property a component leaves unset, so no rule here styles bare controls beyond the
    font reset in base. There is no Tailwind preflight: base below is the only reset. */
@@ -20,6 +20,8 @@
    beside the nav and Log out the email would shrink to a few letters, so it goes. */
 @custom-variant narrow (@media (max-width: 640px));
 @custom-variant squeezed (@media (max-width: 719px));
+/* The story's phone size: smaller reading text and a tighter ledger here, a narrower gutter below. */
+@custom-variant phone (@media (max-width: 480px));
 
 /* shadcn/ui's colour names, mapped onto the brand tokens below. Tailwind's own palette, shadows and
    radii are cleared, so a stock class such as bg-zinc-900 or shadow-md produces nothing. */
@@ -47,6 +49,9 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-gain: var(--gain);
+  --color-loss: var(--loss);
+  /* The player's own words, on the brass wash. */
+  --color-lit: var(--lit-ink);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -54,6 +59,24 @@
   --radius-lg: var(--radius);
   --font-sans: var(--sans);
   --font-serif: var(--serif);
+}
+
+/* The only motion in the story besides streaming: a blinking caret, and the wash that sweeps across a decision once. */
+@theme {
+  --animate-blink: blink 1s steps(2) infinite;
+  --animate-lit: lit 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes lit {
+    from {
+      background-size: 0% 100%;
+    }
+  }
 }
 
 @layer base {
@@ -227,299 +250,7 @@
     box-shadow: inset 0 -2px var(--brass);
   }
 
-  /* The scorecard on a story's card in the list, in one line. */
-  .scorecard-compact {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1rem;
-    color: var(--muted);
-    font-size: 0.9rem;
-  }
-
-  /* Scorecard: a ledger strip of numbers, not a set of cards */
-
-  .scorecard {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 2rem;
-    margin: 0;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .score {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
-
-  .score dt {
-    color: var(--muted);
-    font-size: 0.875rem;
-  }
-
-  .score dd {
-    display: flex;
-    align-items: baseline;
-    gap: 0.375rem;
-    margin: 0;
-  }
-
-  .score-value {
-    font-size: 1.125rem;
-    font-weight: 600;
-  }
-
-  .score-change {
-    font-size: 0.875rem;
-    font-weight: 500;
-  }
-
-  .score-up {
-    color: var(--gain);
-  }
-
-  .score-down,
-  .score-risk {
-    color: var(--loss);
-  }
-
-  .score-flat {
-    color: var(--muted);
-  }
-
-  /* Story: one reading column, turns separated by space and the player's lit words */
-
-  .story {
-    max-width: 37.5rem;
-    margin: 0 auto;
-  }
-
-  .story-header {
-    margin: 1.5rem 0 2rem;
-  }
-
-  .story-header h1 {
-    margin: 0 0 1rem;
-    font-size: clamp(2.5rem, 1.5rem + 4vw, 3.5rem);
-    line-height: 1.05;
-    letter-spacing: -0.01em;
-    text-wrap: balance;
-  }
-
-  .story-header .turning-point-title {
-    margin: 0;
-    font-family: var(--serif);
-    font-size: 1.25rem;
-    font-weight: 400;
-    line-height: 1.35;
-  }
-
-  .story-header .turning-point-year {
-    margin-right: 0.5rem;
-    font-family: var(--sans);
-    font-size: 1rem;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .story-note {
-    margin: 1.25rem 0 0;
-    font-size: 0.875rem;
-    color: var(--muted);
-  }
-
-  .story-skeleton {
-    display: grid;
-    gap: 0.75rem;
-    margin: 1.5rem 0 0;
-  }
-
-  .story-skeleton-title {
-    width: 60%;
-    height: 3.5rem;
-    margin-bottom: 1.25rem;
-  }
-
-  .story-skeleton-line {
-    height: 1.2rem;
-  }
-
-  .story-scorecard {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    margin: 0 0 2.5rem;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid var(--line);
-    background: var(--page);
-  }
-
-  .turns {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .turn {
-    margin: 0 0 3rem;
-  }
-
-  .turn-label {
-    margin: 0 0 0.75rem;
-    font-size: 0.875rem;
-    color: var(--muted);
-  }
-
-  .story-text {
-    font-family: var(--serif);
-    font-size: 1.2rem;
-    line-height: 1.68;
-  }
-
-  .story-text p {
-    margin: 0 0 1em;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-  }
-
-  .story-text p:last-child {
-    margin-bottom: 0;
-  }
-
-  .turn-streaming .story-text p:last-child::after {
-    content: '▍';
-    margin-left: 0.1rem;
-    color: var(--muted);
-    animation: blink 1s steps(2) infinite;
-  }
-
-  @keyframes blink {
-    50% {
-      opacity: 0;
-    }
-  }
-
-  /* The lit decision: the player's own words under brass lamplight, in the face they were typed in. */
-  .turn-decision {
-    margin: 1.5rem 0 0;
-    font-size: 1.0625rem;
-    font-weight: 500;
-    line-height: 1.8;
-  }
-
-  .lit {
-    padding: 0.3em 0.4em;
-    color: var(--lit-ink);
-    background: linear-gradient(var(--brass-wash), var(--brass-wash)) no-repeat 0 0 / 100% 100%;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-  }
-
-  .lit-fresh {
-    animation: lit 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-
-  @keyframes lit {
-    from {
-      background-size: 0% 100%;
-    }
-  }
-
-  /* The decision box is a ruled line in the flow (the Textarea's ruled variant), not a form card. */
-  .decision {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .decision-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-  }
-
-  /* Holds its width while the label turns from Decide to Writing… and back. */
-  .decision-footer [data-slot='button'] {
-    min-width: 7.5rem;
-  }
-
-  .counter {
-    font-size: 0.875rem;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .counter-full {
-    color: var(--loss);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .lit-fresh,
-    .turn-streaming .story-text p:last-child::after {
-      animation: none;
-    }
-  }
-
-  /* End screen: the result as one sentence, the ledger, then the player's decisions in order. */
-  .end-screen h2 {
-    margin: 0 0 2rem;
-    font-size: clamp(1.75rem, 1.25rem + 2vw, 2.25rem);
-    font-weight: 500;
-    line-height: 1.2;
-    text-wrap: balance;
-  }
-
-  .end-screen h3 {
-    margin: 2rem 0 0.75rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--muted);
-  }
-
-  .decision-list {
-    margin: 0;
-    padding-left: 2rem;
-  }
-
-  .decision-list li {
-    margin-bottom: 0.5rem;
-    padding-left: 0.25rem;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-  }
-
-  .decision-list li::marker {
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin: 2.5rem 0 0;
-  }
-
-  /* New story */
-
-  .turning-point > span {
-    display: block;
-    margin: 0 0 0.25rem;
-  }
-
-  .turning-point-title {
-    font-weight: 600;
-  }
-
-  .turning-point-year {
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* The header's own narrow layout is in widgets/header; the toggle's options are its own. */
+  /* The header's narrow layout is in widgets/header; the toggle's options are its own. */
   @media (max-width: 640px) {
     .theme-option {
       width: 44px;
@@ -529,14 +260,6 @@
   @media (max-width: 480px) {
     :root {
       --gutter: 1rem;
-    }
-
-    .scorecard {
-      column-gap: 1.25rem;
-    }
-
-    .story-text {
-      font-size: 1.125rem;
     }
   }
 }
