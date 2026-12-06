@@ -1,6 +1,17 @@
 export { Badge } from './badge';
 export { Button, buttonVariants } from './button';
 export { Card, CardDescription, CardHeader, CardTitle } from './card';
+export {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from './dropdown-menu';
 export { ErrorNotice } from './error-notice';
 export { Hint } from './hint';
 export { Input } from './input';
