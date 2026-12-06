@@ -13,7 +13,7 @@ export function LeaderPhoto({ thumbnail, name }: { thumbnail: Thumbnail | null; 
   const showImage = thumbnail !== null && thumbnail.url !== failedUrl;
   return (
     <span
-      className="block h-17.5 w-14 flex-none overflow-hidden rounded-lg border border-border bg-background"
+      className="block h-17.5 w-14 flex-none overflow-hidden rounded-sm border border-border bg-background"
       aria-hidden="true"
     >
       {showImage ? (

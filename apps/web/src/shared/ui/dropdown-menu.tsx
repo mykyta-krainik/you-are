@@ -30,7 +30,7 @@ function DropdownMenuContent({ className, children, side, align, sideOffset = 6,
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
           className={cn(
-            'max-h-(--available-height) min-w-48 origin-(--transform-origin) overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none',
+            'max-h-(--available-height) min-w-48 origin-(--transform-origin) overflow-y-auto rounded-lg border border-border bg-popover p-2 text-popover-foreground outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none',
             className,
           )}
           {...props}

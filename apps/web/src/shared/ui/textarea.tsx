@@ -6,7 +6,7 @@ import { cn } from '@/shared/lib/utils';
 const textareaVariants = cva('min-h-11 w-full font-normal placeholder:text-muted-foreground disabled:cursor-not-allowed', {
   variants: {
     variant: {
-      default: 'resize-y rounded-lg border border-input bg-card px-3 py-2 disabled:opacity-60',
+      default: 'resize-y rounded-lg border border-input bg-card px-5 py-3 disabled:opacity-60',
       ruled:
         'field-sizing-content resize-none rounded-none border-0 border-b border-input bg-transparent px-0 py-2 text-[1.0625rem] leading-[1.6]',
     },

@@ -37,7 +37,7 @@ function RadioGroupChoice({ children, ...props }: Omit<RadioPrimitive.Root.Props
   return (
     <label
       data-slot="radio-group-choice"
-      className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 has-data-checked:border-foreground has-data-checked:ring-1 has-data-checked:ring-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring"
+      className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card px-5 py-3 has-data-checked:border-foreground has-data-checked:ring-1 has-data-checked:ring-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring"
     >
       <RadioGroupItem className="mt-1 focus-visible:outline-none" {...props} />
       <span className="min-w-0">{children}</span>

@@ -14,7 +14,7 @@ function Card({ className, render, ...props }: useRender.ComponentProps<'div'>) 
     props: mergeProps<'div'>(
       {
         className: cn(
-          'flex w-full flex-col gap-1 rounded-lg border border-border bg-card p-4 text-left text-card-foreground no-underline [a,button]:cursor-pointer [a,button]:hover:border-input',
+          'flex w-full flex-col gap-1 rounded-lg border border-border bg-card px-5 py-4 text-left text-card-foreground no-underline [a,button]:cursor-pointer [a,button]:hover:border-input',
           className,
         ),
       },

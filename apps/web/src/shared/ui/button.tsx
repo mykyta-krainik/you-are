@@ -10,7 +10,7 @@ import { cn, type WithStringClassName } from '@/shared/lib/utils';
 const box = 'min-h-11 border px-5 py-2';
 
 const buttonVariants = cva(
-  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full whitespace-nowrap no-underline transition-colors select-none motion-reduce:transition-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg whitespace-nowrap no-underline transition-colors select-none motion-reduce:transition-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
