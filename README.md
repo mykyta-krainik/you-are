@@ -39,7 +39,7 @@ packages/shared   Zod schemas, types and game constants used by both apps
 ```
 
 - **Backend layers** (`apps/api/src`): `routes -> services -> repositories / integrations`, with a pure `domain`. Services get repositories and integrations as injected interfaces. `eslint-plugin-boundaries` fails the build on a wrong import.
-- **Frontend**: Feature-Sliced Design, checked by Steiger. Controls are shadcn/ui components on Base UI in `apps/web/src/shared/ui`, styled with Tailwind v4, which scans only that folder and has no preflight. Pages and the story's own look stay hand-written CSS in `src/app/styles/globals.css`, in cascade layers below Tailwind's utilities. See [apps/web/BRAND.md](apps/web/BRAND.md).
+- **Frontend**: Feature-Sliced Design, checked by Steiger. Controls are shadcn/ui components on Base UI in `apps/web/src/shared/ui`. Those, the header and the page layouts are styled with Tailwind v4 utilities in their components (no preflight). The story's own look, the theme toggle, the tokens and the element defaults are hand-written CSS in `src/app/styles/globals.css`, in cascade layers below Tailwind's utilities. See [apps/web/BRAND.md](apps/web/BRAND.md).
 - **Contract first**: every request, response and SSE event is a Zod schema in `packages/shared`. Both apps parse against it.
 
 Key decisions and their trade-offs:
@@ -54,7 +54,7 @@ Key decisions and their trade-offs:
 | Rate limits in Postgres, fixed windows | No extra service on the free tier | A burst at a window edge can pass twice the limit |
 | `postgres` driver, not Neon's HTTP driver | Generation needs real multi-statement transactions | Pooled connection string on Neon, `prepare: false` |
 | `LLM_PROVIDER=mock` is a real provider | Deterministic E2E and demos with no key. Markers in a decision such as `[mock:lose]` or `[mock:fail-once]` force edge cases | One more adapter to maintain |
-| Tailwind only inside `shared/ui`, hand-written CSS in layers below its utilities | The story page keeps its hand-made look, and no page rule can override a component | Two ways to style. A layered rule can still fill a property a component leaves unset, so `globals.css` styles no bare control |
+| Tailwind for components, header and page layouts; hand-written CSS for the story's look, in layers below its utilities | The reading column, lit decisions and ledger strip lean on custom properties and keyframes that Tailwind would only wrap, and no page rule can override a component | Two ways to style. `cn` does not merge Tailwind classes (saves 11 KB gzip), so a caller may only add properties the component leaves unset |
 | The story language Select loads on its own chunk | Base UI's Select is about 35 KB gzip, more than the rest of shadcn/ui on the page | Until the chunk arrives a look-alike placeholder holds its place and cannot be opened |
 | Search takes only an exact title | Wikipedia gives the best-known person the bare title ("Tim Cook") and qualifies the rest, so one exact title is a safe pick, and "Choose someone else" brings back the list. Several or no exact titles always show the list | A person known by another name ("Timothy Cook") gets the list, not a pick |
 | Search is one Wikipedia request | `generator=search` returns the one-line description, the lead image and the disambiguation flag with the hits. Disambiguation pages are never listed | The description replaces the search snippet, and a few articles have none |
