@@ -734,6 +734,14 @@
     gap: 0.25rem;
   }
 
+  /* Some descriptions run to a paragraph (uk "Ілон Маск"); two lines is enough to tell people apart. */
+  .candidate-text [data-slot='card-description'] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
   .search {
     display: flex;
     flex-direction: column;

@@ -56,6 +56,9 @@ Key decisions and their trade-offs:
 | `LLM_PROVIDER=mock` is a real provider | Deterministic E2E and demos with no key. Markers in a decision such as `[mock:lose]` or `[mock:fail-once]` force edge cases | One more adapter to maintain |
 | Tailwind only inside `shared/ui`, hand-written CSS in layers below its utilities | The story page keeps its hand-made look, and no page rule can override a component | Two ways to style. A layered rule can still fill a property a component leaves unset, so `globals.css` styles no bare control |
 | The story language Select loads on its own chunk | Base UI's Select is about 35 KB gzip, more than the rest of shadcn/ui on the page | Until the chunk arrives a look-alike placeholder holds its place and cannot be opened |
+| Search takes only an exact title | Wikipedia gives the best-known person the bare title ("Tim Cook") and qualifies the rest, so one exact title is a safe pick, and "Choose someone else" brings back the list. Several or no exact titles always show the list | A person known by another name ("Timothy Cook") gets the list, not a pick |
+| Search is one Wikipedia request | `generator=search` returns the one-line description, the lead image and the disambiguation flag with the hits. Disambiguation pages are never listed | The description replaces the search snippet, and a few articles have none |
+| Thumbnails load straight from Wikimedia | The API gives ready-sized `thumb.wikimedia.org` URLs, so no image proxy or optimiser quota. The server keeps only https URLs on `wikimedia.org` | The browser contacts Wikimedia. The image licences are not shown, only the link to the article, which has them |
 | Evidence check on turning points | Each turning point must quote the article, and the server drops items whose quote is not in it | Some valid turning points are lost to whitespace or translation differences |
 
 Deviations from SPEC.md, all small:
@@ -77,7 +80,7 @@ Where AI was wrong, and how it was caught:
 
 ## How results were verified
 
-- 137 API tests and 27 web tests, plus the E2E. The API tests run through the HTTP surface against a real Postgres with a fresh database per file. They cover ownership (404), duplicate decisions (409), retry of failed and stale turns, a client disconnecting mid-stream, and 429 with `Retry-After`. The disconnect test was checked by breaking the behaviour on purpose and watching it fail.
+- 158 API tests and 32 web tests, plus the E2E. The API tests run through the HTTP surface against a real Postgres with a fresh database per file. They cover ownership (404), duplicate decisions (409), retry of failed and stale turns, a client disconnecting mid-stream, and 429 with `Retry-After`. The disconnect test was checked by breaking the behaviour on purpose and watching it fail.
 - The stream parser is tested with the separator split at every byte offset, so `<<<META>>>` never reaches a client.
 - `scripts/demo-stories.mjs` plays full stories against a running api: a win at round 10, a loss with deltas clamped to -20, 12 endless rounds, and `uk` and `pt` stories.
 - A browser run at desktop and 390px width covered register, search, 2 decisions, reload and resume, a mid-stream failure and retry, an interrupted turn, a 429 countdown, win and loss screens, and a Ukrainian story with the English-fallback note.
