@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from './support';
 
 async function openNewStory(page: Page) {
@@ -17,9 +17,9 @@ async function search(page: Page, text: string) {
   await page.getByRole('button', { name: 'Search' }).click();
 }
 
-/** The thumbnail was fetched and decoded, not just given a URL. */
-async function expectPhotoLoaded(page: Page, pageId: number) {
-  const photo = page.locator(`img[src$="/thumb/${pageId}.svg"]`);
+/** The thumbnail was fetched and decoded, not just given a URL. `within` skips the hidden search results. */
+async function expectPhotoLoaded(within: Locator, pageId: number) {
+  const photo = within.locator(`img[src$="/thumb/${pageId}.svg"]`);
   await expect(photo).toHaveCount(1);
   await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
 }
@@ -36,8 +36,9 @@ test('several people match: the user picks, with a photo and a description for e
   await expect(marta).toContainText('Ukrainian-born business executive (born 1971)');
   // The disambiguation page "Kovalenko" is not a person, so it is not offered.
   await expect(page.getByRole('main').getByRole('button', { name: /^Kovalenko/ })).toHaveCount(0);
-  await expectPhotoLoaded(page, 1001);
-  await expectPhotoLoaded(page, 1003);
+  const main = page.getByRole('main');
+  await expectPhotoLoaded(main, 1001);
+  await expectPhotoLoaded(main, 1003);
   // Nothing was chosen for the user.
   await expect(page.getByRole('button', { name: 'Choose someone else' })).toHaveCount(0);
 
@@ -62,7 +63,7 @@ test('one exact title is taken at once, and the other results stay one click awa
   await expect(chosen).toContainText('Marta Kovalenko');
   await expect(chosen).toContainText('Ukrainian-born business executive (born 1971)');
   await expect(page.getByText('Exact match for “marta kovalenko”.')).toBeVisible();
-  await expectPhotoLoaded(page, 1001);
+  await expectPhotoLoaded(chosen, 1001);
 
   await page.getByRole('button', { name: 'Choose someone else' }).click();
   await expect(page.getByRole('searchbox', { name: 'Business leader' })).toHaveValue('marta kovalenko');
