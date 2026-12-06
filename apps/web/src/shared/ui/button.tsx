@@ -7,10 +7,10 @@ import { cn, type WithStringClassName } from '@/shared/lib/utils';
  * button takes `buttonVariants()` on the link itself, so it keeps link semantics.
  * `cn` does not merge, so the base and a variant never set the same property.
  */
-const box = 'min-h-11 border px-3 py-2';
+const box = 'min-h-11 border px-5 py-2';
 
 const buttonVariants = cva(
-  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg whitespace-nowrap no-underline transition-colors select-none motion-reduce:transition-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full whitespace-nowrap no-underline transition-colors select-none motion-reduce:transition-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
