@@ -10,6 +10,8 @@ export type WikiSearchHit = {
   description: string | null;
   /** The article's lead image; null when it has none. */
   thumbnail: Thumbnail | null;
+  /** The Wikidata item of the topic, e.g. `Q172833`; null when the article has none. */
+  wikidataId: string | null;
 };
 
 export type WikiArticle = {
@@ -60,7 +62,7 @@ const SearchResponseSchema = z
               thumbnail: z
                 .object({ source: z.string(), width: z.number().int().positive(), height: z.number().int().positive() })
                 .optional(),
-              pageprops: z.object({ disambiguation: z.unknown().optional() }).optional(),
+              pageprops: z.object({ disambiguation: z.unknown().optional(), wikibase_item: z.string().optional() }).optional(),
             }),
           )
           .default([]),
@@ -146,7 +148,7 @@ export function createWikipediaClient(options: WikipediaClientOptions): Wikipedi
           piprop: 'thumbnail',
           pithumbsize: String(THUMBNAIL_WIDTH),
           pilimit: String(SEARCH_LIMIT),
-          ppprop: 'disambiguation',
+          ppprop: 'disambiguation|wikibase_item',
         },
         SearchResponseSchema,
       );
@@ -158,6 +160,7 @@ export function createWikipediaClient(options: WikipediaClientOptions): Wikipedi
           title: page.title,
           description: page.description?.trim() || null,
           thumbnail: acceptThumbnail(page.thumbnail),
+          wikidataId: page.pageprops?.wikibase_item ?? null,
         }));
     },
 

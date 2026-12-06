@@ -70,7 +70,7 @@ export function LeaderSearch({ lang, onChoose }: Props) {
 
 function Candidates({ lang, query, candidates, onChoose }: Props & { query: string; candidates: LeaderCandidate[] }) {
   if (candidates.length === 0) {
-    return <p className="text-muted-foreground">No Wikipedia article matches “{query}”. Check the spelling or try the full name.</p>;
+    return <p className="text-muted-foreground">No person on Wikipedia matches “{query}”. Check the spelling or try the full name.</p>;
   }
   return (
     <>

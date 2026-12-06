@@ -2,6 +2,7 @@ import type { UserId } from '@you-are/shared';
 import type { Env, LlmTarget } from './env';
 import { withFallback } from './integrations/llm/fallback';
 import { createProvider } from './integrations/llm/registry';
+import { createWikidataClient } from './integrations/wikipedia/wikidata-client';
 import { createWikipediaClient } from './integrations/wikipedia/wikipedia-client';
 import { createDb } from './repositories/db';
 import { createGenerationLocksRepository } from './repositories/generation-locks-repository';
@@ -29,6 +30,11 @@ export function buildServer(env: Env, { fetch = globalThis.fetch, now = () => ne
     fetch,
     baseUrlOverride: env.wikiBaseUrlOverride,
   });
+  const wikidata = createWikidataClient({
+    userAgent: env.wikiUserAgent,
+    fetch,
+    baseUrlOverride: env.wikiBaseUrlOverride,
+  });
   const articles = createArticleStore({ wiki, repo: wikiRepo, now });
 
   const targets = [env.llm.primary, env.llm.fallback].filter((target): target is LlmTarget => target !== null);
@@ -52,7 +58,7 @@ export function buildServer(env: Env, { fetch = globalThis.fetch, now = () => ne
       return {
         auth: createAuthService({ users: createUsersRepository(db), sessions: createSessionsRepository(db), now }),
         limiter,
-        leaders: createLeadersService({ wiki, articles, repo: wikiRepo, llmFor }),
+        leaders: createLeadersService({ wiki, wikidata, articles, repo: wikiRepo, llmFor }),
         stories: createStoriesService({
           repo: createStoriesRepository(db),
           locks: createGenerationLocksRepository(db),

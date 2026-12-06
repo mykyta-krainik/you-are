@@ -12,12 +12,15 @@ import { containsEvidence, selectArticleText, SHORT_ARTICLE_CHARS } from '../../
 import { DomainError } from '../../domain/errors';
 import { rankByExactTitle } from '../../domain/leader-match';
 import type { LlmGateway } from '../../integrations/llm/fallback';
+import type { WikidataClient } from '../../integrations/wikipedia/wikidata-client';
 import type { WikipediaClient } from '../../integrations/wikipedia/wikipedia-client';
 import type { CachedArticle, WikiRepository } from '../../repositories/wiki-repository';
 import type { ArticleStore } from '../articles';
 
 export type LeadersServiceDeps = {
   wiki: WikipediaClient;
+  /** Says whether a Wikipedia topic is a person. */
+  wikidata: WikidataClient;
   articles: ArticleStore;
   repo: WikiRepository;
   /** The LLM gateway that counts every request against this user's limits. */
@@ -28,7 +31,35 @@ const MIN_TURNING_POINTS = 2;
 const MAX_TURNING_POINTS = 3;
 const TURNING_POINT_ATTEMPTS = 2;
 
-export function createLeadersService({ wiki, articles, repo, llmFor }: LeadersServiceDeps) {
+export function createLeadersService({ wiki, wikidata, articles, repo, llmFor }: LeadersServiceDeps) {
+  /**
+   * One edition's search. The one exact title is the only hit that can be taken without asking, so it is the only one
+   * Wikidata is asked about (one small request per search): a human is taken, a topic that is not a person is dropped,
+   * and one Wikidata cannot place (no item, a failed or throttled request) stays in the list for the player to choose.
+   */
+  async function searchEdition(wikiLang: Lang, q: string): Promise<LeaderSearchResponse> {
+    const hits = await wiki.search(wikiLang, q);
+    const ranked = rankByExactTitle(
+      q,
+      hits.map((hit) => ({
+        wikiLang,
+        pageId: hit.pageId,
+        title: hit.title,
+        description: hit.description,
+        thumbnail: hit.thumbnail,
+        url: wikiPageUrl(wikiLang, hit.pageId),
+      })),
+    );
+    const { exactPageId } = ranked;
+    if (exactPageId === null) return ranked;
+
+    const itemId = hits.find((hit) => hit.pageId === exactPageId)?.wikidataId;
+    const human = itemId ? await wikidata.isHuman(itemId) : null;
+    if (human === true) return ranked;
+    const candidates = human === false ? ranked.candidates.filter((candidate) => candidate.pageId !== exactPageId) : ranked.candidates;
+    return { candidates, exactPageId: null };
+  }
+
   /** The article the facts come from: English instead of a short article that links to one. */
   async function sourceFor(picked: CachedArticle): Promise<CachedArticle> {
     if (picked.wikiLang === 'en' || picked.extract.length >= SHORT_ARTICLE_CHARS || !picked.englishTitle) {
@@ -76,19 +107,11 @@ export function createLeadersService({ wiki, articles, repo, llmFor }: LeadersSe
   return {
     /**
      * Searches the chosen edition, then English when it has no match (SPEC section 9). `exactPageId` names the one
-     * candidate the client may take without asking.
+     * candidate the client may take without asking: the one exact title, and only when Wikidata says it is a human.
      */
     async search({ q, lang }: LeaderSearchQuery): Promise<LeaderSearchResponse> {
-      let wikiLang = lang;
-      let hits = await wiki.search(wikiLang, q);
-      if (hits.length === 0 && lang !== 'en') {
-        wikiLang = 'en';
-        hits = await wiki.search(wikiLang, q);
-      }
-      return rankByExactTitle(
-        q,
-        hits.map((hit) => ({ wikiLang, ...hit, url: wikiPageUrl(wikiLang, hit.pageId) })),
-      );
+      const found = await searchEdition(lang, q);
+      return found.candidates.length === 0 && lang !== 'en' ? searchEdition('en', q) : found;
     },
 
     /** Cached per (wikiLang, pageId, lang); otherwise generated from the source article. */

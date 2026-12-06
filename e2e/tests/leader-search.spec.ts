@@ -83,6 +83,18 @@ test('a person with no lead image gets an initial in the same frame', async ({ p
 test('no match says so and chooses nothing', async ({ page }) => {
   await openNewStory(page);
   await search(page, 'Nobody Atall');
-  await expect(page.getByText('No Wikipedia article matches “Nobody Atall”.')).toBeVisible();
+  await expect(page.getByText('No person on Wikipedia matches “Nobody Atall”.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose someone else' })).toHaveCount(0);
+});
+
+test('an exact title that is not a person is not taken and not offered', async ({ page }) => {
+  await openNewStory(page);
+  // "Broom" is the cleaning tool, exactly the query. It is not picked (the old behaviour picked it and the
+  // player met the error at the turning-point step), and it is not offered either.
+  await search(page, 'Broom');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('button', { name: /^Sam Broom/ })).toBeVisible();
+  await expect(main.getByRole('button', { name: /^Broom/ })).toHaveCount(0);
+  await expect(page.getByText(/^Exact match for/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Choose someone else' })).toHaveCount(0);
 });

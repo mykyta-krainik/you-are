@@ -23,7 +23,7 @@ type Page = {
   index: number;
   description?: string;
   thumbnail?: { source: string; width: number; height: number };
-  pageprops?: { disambiguation: string };
+  pageprops?: { disambiguation?: string; wikibase_item?: string };
 };
 
 const searchReply = (pages: Page[]) => () => json({ batchcomplete: true, query: { pages } });
@@ -61,6 +61,7 @@ describe('wikipedia client', () => {
           index: 1,
           description: 'American business executive (born 1960)',
           thumbnail: { source: THUMB, width: 120, height: 150 },
+          pageprops: { wikibase_item: 'Q265852' },
         },
       ]),
     );
@@ -70,19 +71,20 @@ describe('wikipedia client', () => {
         title: 'Tim Cook',
         description: 'American business executive (born 1960)',
         thumbnail: { url: THUMB, width: 120, height: 150 },
+        wikidataId: 'Q265852',
       },
-      { pageId: 2, title: 'Steve Jobs', description: 'American inventor and businessman', thumbnail: null },
+      { pageId: 2, title: 'Steve Jobs', description: 'American inventor and businessman', thumbnail: null, wikidataId: null },
     ]);
   });
 
-  it('asks for descriptions, thumbnails and disambiguation flags in the same request', async () => {
+  it('asks for descriptions, thumbnails, disambiguation flags and Wikidata items in the same request', async () => {
     const { client, calls } = setup(searchReply([]));
     await client.search('en', 'Tim Cook');
     const params = calls[0]!.url.searchParams;
     expect(calls).toHaveLength(1);
     expect(params.get('prop')).toBe('pageimages|pageprops|description');
     expect(params.get('piprop')).toBe('thumbnail');
-    expect(params.get('ppprop')).toBe('disambiguation');
+    expect(params.get('ppprop')).toBe('disambiguation|wikibase_item');
   });
 
   it('drops disambiguation pages', async () => {
