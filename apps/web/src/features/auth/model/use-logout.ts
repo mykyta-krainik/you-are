@@ -3,15 +3,15 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ROUTES } from '@/shared/config';
-import { Button } from '@/shared/ui';
 import { logout } from '../api/auth-api';
-import { switchAccount } from '../model/switch-account';
+import { switchAccount } from './switch-account';
 
-export function LogoutButton() {
+/** Ends the session and goes to the login page, whether or not the server answered. */
+export function useLogout() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
-  async function onClick() {
+  async function logOut() {
     setPending(true);
     try {
       await logout();
@@ -21,9 +21,5 @@ export function LogoutButton() {
     }
   }
 
-  return (
-    <Button variant="outline" onClick={onClick} disabled={pending}>
-      Log out
-    </Button>
-  );
+  return { logOut, pending };
 }

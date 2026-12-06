@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { register, startStory, test } from './support';
+import { logOut, register, startStory, test } from './support';
 
 test("after logout, the next account never sees the last account's story, even on Back", async ({ page }) => {
   await register(page);
@@ -13,7 +13,7 @@ test("after logout, the next account never sees the last account's story, even o
   const storyUrl = page.url();
   await banner.getByRole('link', { name: 'My stories' }).click();
   await expect(page.getByRole('heading', { name: 'My stories' })).toBeVisible();
-  await banner.getByRole('button', { name: 'Log out' }).click();
+  await logOut(page);
   await expect(page).toHaveURL(/\/login$/);
 
   // Account B registers in the same tab.

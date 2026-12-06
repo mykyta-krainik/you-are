@@ -1,7 +1,6 @@
 'use client';
 
 import { useSyncExternalStore, type ReactNode } from 'react';
-import { cn } from '@/shared/lib/utils';
 import { parseThemeMode, THEME_STORAGE_KEY, type ThemeMode } from './theme-script';
 
 let current: ThemeMode | null = null;
@@ -67,7 +66,8 @@ const ICON = {
   'aria-hidden': true,
 } as const;
 
-const OPTIONS: { mode: ThemeMode; label: string; icon: ReactNode }[] = [
+/** The three modes with their icons, in the order the toggle and the account menu list them. */
+export const THEME_OPTIONS: { mode: ThemeMode; label: string; icon: ReactNode }[] = [
   {
     mode: 'light',
     label: 'Light',
@@ -99,17 +99,22 @@ const OPTIONS: { mode: ThemeMode; label: string; icon: ReactNode }[] = [
   },
 ];
 
+/** The chosen mode and the way to change it: the same store behind every theme control on the page. */
+export function useThemeMode(): [ThemeMode, (mode: ThemeMode) => void] {
+  return [useSyncExternalStore(subscribe, getMode, () => 'system' as const), choose];
+}
+
 /**
  * System, light or dark, remembered in localStorage. The server renders `system` checked; the
  * brass mark under the active option comes from `data-theme` in CSS, so it is right before hydration.
  */
-export function ThemeToggle({ className }: { className?: string }) {
-  const mode = useSyncExternalStore(subscribe, getMode, () => 'system' as const);
+export function ThemeToggle() {
+  const [mode, setMode] = useThemeMode();
 
   return (
-    <fieldset className={cn('theme-toggle', className)}>
+    <fieldset className="theme-toggle">
       <legend className="sr-only">Theme</legend>
-      {OPTIONS.map((option) => (
+      {THEME_OPTIONS.map((option) => (
         <label key={option.mode} className="theme-option" data-mode={option.mode}>
           <input
             type="radio"
@@ -117,7 +122,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             value={option.mode}
             className="sr-only"
             checked={mode === option.mode}
-            onChange={() => choose(option.mode)}
+            onChange={() => setMode(option.mode)}
           />
           {option.icon}
           <span className="sr-only">{option.label}</span>

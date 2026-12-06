@@ -35,3 +35,16 @@ export async function startStory(page: Page) {
   });
   expect(await story.text()).toContain('event: done');
 }
+
+/** The account menu in the header, opened. Its items are menu items, not page buttons. */
+export async function openAccountMenu(page: Page) {
+  const trigger = page.getByRole('banner').getByRole('button', { name: /^Account menu/ });
+  await trigger.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  return trigger;
+}
+
+export async function logOut(page: Page) {
+  await openAccountMenu(page);
+  await page.getByRole('menuitem', { name: 'Log out' }).click();
+}
