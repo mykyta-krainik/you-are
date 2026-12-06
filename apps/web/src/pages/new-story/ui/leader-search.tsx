@@ -2,7 +2,7 @@
 
 import { LIMITS, type Lang } from '@you-are/shared';
 import { useState, type FormEvent } from 'react';
-import { searchLeaders, type LeaderCandidate } from '@/entities/leader';
+import { LeaderPhoto, searchLeaders, type LeaderCandidate } from '@/entities/leader';
 import { describeError, type ErrorInfo } from '@/shared/api';
 import { LANG_NAMES } from '@/shared/config';
 import { Badge, Button, Card, CardDescription, CardTitle, ErrorNotice, Input, Label } from '@/shared/ui';
@@ -13,7 +13,10 @@ type SearchState =
   | { status: 'loaded'; lang: Lang; query: string; candidates: LeaderCandidate[] }
   | { status: 'failed'; error: ErrorInfo };
 
-type Props = { lang: Lang; onChoose: (candidate: LeaderCandidate) => void };
+/** `exactFor` is the query when the candidate was taken because its title is exactly that, not picked from the list. */
+export type ChooseLeader = (candidate: LeaderCandidate, exactFor?: string) => void;
+
+type Props = { lang: Lang; onChoose: ChooseLeader };
 
 export function LeaderSearch({ lang, onChoose }: Props) {
   const [query, setQuery] = useState('');
@@ -25,7 +28,9 @@ export function LeaderSearch({ lang, onChoose }: Props) {
     if (!q) return;
     setState({ status: 'loading' });
     try {
-      setState({ status: 'loaded', lang, query: q, candidates: await searchLeaders(q, lang) });
+      const { candidates, exact } = await searchLeaders(q, lang);
+      setState({ status: 'loaded', lang, query: q, candidates });
+      if (exact) onChoose(exact, q);
     } catch (error) {
       setState({ status: 'failed', error: describeError(error) });
     }
@@ -73,8 +78,15 @@ function Candidates({ lang, query, candidates, onChoose }: Props & { query: stri
         {candidates.map((candidate) => (
           <li key={`${candidate.wikiLang}:${candidate.pageId}`}>
             <Card render={<button type="button" onClick={() => onChoose(candidate)} />}>
-              <CardTitle lang={candidate.wikiLang}>{candidate.title}</CardTitle>
-              <CardDescription lang={candidate.wikiLang}>{candidate.snippet}</CardDescription>
+              <span className="candidate">
+                <LeaderPhoto thumbnail={candidate.thumbnail} name={candidate.title} />
+                <span className="candidate-text">
+                  <CardTitle lang={candidate.wikiLang}>{candidate.title}</CardTitle>
+                  {candidate.description && (
+                    <CardDescription lang={candidate.wikiLang}>{candidate.description}</CardDescription>
+                  )}
+                </span>
+              </span>
             </Card>
             <p className="candidate-links">
               {candidate.wikiLang !== lang && <Badge>{LANG_NAMES[candidate.wikiLang]} Wikipedia</Badge>}

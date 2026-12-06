@@ -7,9 +7,16 @@ import {
 } from '@you-are/shared';
 import { apiGet, apiPost } from '@/shared/api';
 
-export async function searchLeaders(q: string, lang: Lang): Promise<LeaderCandidate[]> {
+export type LeaderSearchResult = {
+  candidates: LeaderCandidate[];
+  /** The one candidate whose title is exactly the query, which can be taken without asking. */
+  exact: LeaderCandidate | null;
+};
+
+export async function searchLeaders(q: string, lang: Lang): Promise<LeaderSearchResult> {
   const query = new URLSearchParams({ q, lang });
-  return (await apiGet(`/api/leaders/search?${query}`, LeaderSearchResponseSchema)).candidates;
+  const { candidates, exactPageId } = await apiGet(`/api/leaders/search?${query}`, LeaderSearchResponseSchema);
+  return { candidates, exact: candidates.find((candidate) => candidate.pageId === exactPageId) ?? null };
 }
 
 /** Cached or newly generated; the first call for a leader can take a while. */
