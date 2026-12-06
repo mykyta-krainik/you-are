@@ -1,9 +1,11 @@
 'use client';
 
 import { LIMITS, type ErrorCode } from '@you-are/shared';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/shared/api';
+import { logo } from '@/shared/brand';
 import { ROUTES } from '@/shared/config';
 import { Button, ErrorNotice, Input, Label, PasswordInput } from '@/shared/ui';
 import { login, register } from '../api/auth-api';
@@ -59,6 +61,7 @@ export function AuthForm({ mode }: { mode: keyof typeof FORMS }) {
 
   return (
     <form className="flex flex-col gap-3" onSubmit={onSubmit}>
+      <Image src={logo} alt="" height={96} loading="eager" className="mb-2 block self-start" />
       <h1>{form.title}</h1>
       <Label>
         Email
