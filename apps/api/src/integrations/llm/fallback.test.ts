@@ -18,12 +18,12 @@ const context: TurnContext = {
   isFinalRound: false,
 };
 
-type Script = { chunks?: string[]; failAfter?: number; reply?: string };
+type Script = { chunks?: string[]; failAfter?: number; reply?: string; error?: ProviderError };
 
 /** A provider that streams `chunks` and fails after `failAfter` of them (0 means before any text). */
 function provider(name: LlmProviderName, script: Script) {
   const calls: string[] = [];
-  const fail = () => new ProviderError('request_failed', name, 'boom');
+  const fail = () => script.error ?? new ProviderError('request_failed', name, 'boom');
   const instance: LlmProvider = {
     name,
     async generateTurningPoints() {
@@ -92,6 +92,17 @@ describe('withFallback', () => {
     expect(seen).toEqual(['Hel']);
     expect(admitted).toHaveLength(1);
     expect(fallback.calls).toEqual([]);
+  });
+
+  it('says a story cut off at the output limit was cut off, not that the generator is down', async () => {
+    const cut = new ProviderError('output_truncated', 'openrouter', 'the model stopped at its 900-token output limit');
+    const primary = provider('openrouter', { chunks: ['Hel', 'lo'], failAfter: 2, error: cut });
+    const gateway = withFallback([primary.instance], admitter().admit);
+
+    const run = (async () => {
+      for await (const _ of await gateway.streamTurn(context));
+    })();
+    await expect(run).rejects.toMatchObject({ code: 'upstream_failed', message: expect.stringContaining('stopped before it finished') });
   });
 
   it('uses the fallback when admission finds the primary out of quota', async () => {

@@ -25,7 +25,13 @@ const usage = {
   outputTokens: { total: 1, text: 1, reasoning: undefined },
 };
 
-function streamingModel(deltas: string[]) {
+/** What a model reports when it stops at its output cap: 900 tokens, 382 of them spent on reasoning. */
+const cappedUsage = {
+  inputTokens: usage.inputTokens,
+  outputTokens: { total: 900, text: 518, reasoning: 382 },
+};
+
+function streamingModel(deltas: string[], finish: 'stop' | 'length' = 'stop') {
   return new MockLanguageModelV4({
     doStream: async () => ({
       stream: simulateReadableStream({
@@ -33,19 +39,23 @@ function streamingModel(deltas: string[]) {
           { type: 'text-start' as const, id: 't' },
           ...deltas.map((delta) => ({ type: 'text-delta' as const, id: 't', delta })),
           { type: 'text-end' as const, id: 't' },
-          { type: 'finish' as const, finishReason: { unified: 'stop' as const, raw: undefined }, usage },
+          {
+            type: 'finish' as const,
+            finishReason: { unified: finish, raw: undefined },
+            usage: finish === 'length' ? cappedUsage : usage,
+          },
         ],
       }),
     }),
   });
 }
 
-function generatingModel(text: string) {
+function generatingModel(text: string, finish: 'stop' | 'length' = 'stop') {
   return new MockLanguageModelV4({
     doGenerate: async () => ({
       content: [{ type: 'text', text }],
-      finishReason: { unified: 'stop', raw: undefined },
-      usage,
+      finishReason: { unified: finish, raw: undefined },
+      usage: finish === 'length' ? cappedUsage : usage,
       warnings: [],
     }),
   });
@@ -103,6 +113,25 @@ describe('AI SDK provider', () => {
     })().catch((e: unknown) => e);
     expect(seen).toEqual(['Half a sto']);
     expect(error).toMatchObject({ kind: 'request_failed', provider: 'openrouter' });
+  });
+
+  it('fails a turn the model cut off at its output cap, and says how the tokens were spent', async () => {
+    // The story text and a half-written summary: it looks like a reply, so only the finish reason tells it is cut off.
+    const model = streamingModel(['A story.\n<<<META>>>\n{"summary": "Nvidia has about a mo'], 'length');
+    const seen: string[] = [];
+    const error = await (async () => {
+      for await (const chunk of createAiSdkProvider('openrouter', model).streamTurn(context)) seen.push(chunk);
+    })().catch((e: unknown) => e);
+    expect(error).toMatchObject({ kind: 'output_truncated', provider: 'openrouter' });
+    expect((error as Error).message).toContain(`${OUTPUT_TOKEN_CAPS.turn.uk}-token output limit`);
+    expect((error as Error).message).toContain('382 on reasoning');
+  });
+
+  it('fails a metadata repair that was cut off, instead of handing back half a JSON object', async () => {
+    const provider = createAiSdkProvider('openrouter', generatingModel('{"summary": "Nvidia has', 'length'));
+    await expect(provider.repairMeta({ context, narrative: 'x', invalidMeta: null })).rejects.toMatchObject({
+      kind: 'output_truncated',
+    });
   });
 
   it('treats an empty stream as invalid output', async () => {

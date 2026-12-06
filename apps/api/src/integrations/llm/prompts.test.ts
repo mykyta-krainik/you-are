@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LANGS } from '@you-are/shared';
 import type { TurnContext } from '../../domain/turn-context';
+import { SUMMARY_MAX_CHARS } from '../../domain/turn-meta';
 import { OUTPUT_TOKEN_CAPS, repairPrompt, turnPrompt, turningPointsPrompt } from './prompts';
 
 function context(overrides: Partial<TurnContext> = {}): TurnContext {
@@ -74,6 +75,19 @@ describe('turning points prompt', () => {
 });
 
 describe('output token caps', () => {
+  // Measured against the real model: about 2.8 characters per token at the worst, and a turn is the story (up to 220
+  // words, about 8 characters each) plus the running summary, which the model rewrites in full every round.
+  const CHARS_PER_TOKEN = 2.8;
+
+  it('fits a full-length turn and its metadata in English and Portuguese with room left over', () => {
+    const turnChars = 220 * 8 + SUMMARY_MAX_CHARS;
+    for (const lang of ['en', 'pt'] as const) expect(OUTPUT_TOKEN_CAPS.turn[lang] * CHARS_PER_TOKEN).toBeGreaterThan(turnChars);
+  });
+
+  it('fits the whole summary and the deltas when the metadata repair rewrites it', () => {
+    for (const lang of LANGS) expect(OUTPUT_TOKEN_CAPS.repair[lang] * CHARS_PER_TOKEN).toBeGreaterThan(SUMMARY_MAX_CHARS + 100);
+  });
+
   it('gives Ukrainian more room than English and Portuguese for every task', () => {
     for (const caps of Object.values(OUTPUT_TOKEN_CAPS)) {
       for (const lang of LANGS) expect(caps[lang]).toBeGreaterThan(0);
