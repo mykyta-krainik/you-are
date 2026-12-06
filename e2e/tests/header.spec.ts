@@ -79,3 +79,27 @@ test('logging out and back in updates the same header without a reload', async (
   await expect(banner.getByRole('button', { name: `Account menu, ${email}` })).toBeVisible();
   await expectSameHeader(page);
 });
+
+test('a hard reload paints the signed-in header and page before any script runs', async ({ page, context }) => {
+  await register(page);
+  await startStory(page);
+
+  // With the app's JavaScript blocked nothing hydrates, so the page shows what the server sent.
+  const fresh = await context.newPage();
+  await fresh.route('**/_next/static/**/*.js', (route) => route.abort());
+  await fresh.goto('/stories');
+  const banner = fresh.getByRole('banner');
+  await expect(banner.getByRole('navigation').getByRole('link', { name: 'My stories' })).toHaveAttribute('aria-current', 'page');
+  await expect(banner.getByRole('navigation').getByRole('link', { name: 'New story' })).toBeVisible();
+  await expect(banner.getByText('Loading')).toHaveCount(0);
+  await expect(fresh.getByRole('heading', { name: 'My stories' })).toBeVisible();
+
+  // Signed out, the same reload shows the signed-out header at once: no nav, the theme toggle.
+  const out = await context.browser()!.newContext({ baseURL: page.url().split('/').slice(0, 3).join('/') });
+  const anonymous = await out.newPage();
+  await anonymous.route('**/_next/static/**/*.js', (route) => route.abort());
+  await anonymous.goto('/stories');
+  await expect(anonymous.getByRole('banner').getByRole('group', { name: 'Theme' })).toBeVisible();
+  await expect(anonymous.getByRole('banner').getByRole('navigation')).toHaveCount(0);
+  await out.close();
+});

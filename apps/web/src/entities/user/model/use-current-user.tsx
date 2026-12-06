@@ -1,7 +1,8 @@
 'use client';
 
 import type { User } from '@you-are/shared';
-import { useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import { getCurrentUser } from '../api/get-current-user';
 
 export type SessionState =
@@ -62,10 +63,30 @@ export function setCurrentUser(user: User | null) {
   publish(settled(user));
 }
 
+/** What the server already knows about the visitor, so the first paint shows the right header and page. */
+const ServerSession = createContext<SessionState | null>(null);
+
+/**
+ * Seeds the tab's store with the server's answer before the first render, so nothing asks again.
+ * Browser only: on the server the module is shared by every request, so nothing may be written to it.
+ */
+function seed(initial: SessionState | null) {
+  if (typeof window === 'undefined' || !initial || generation !== 0 || session !== LOADING) return;
+  if (initial.status === 'authenticated' || initial.status === 'anonymous') session = initial;
+}
+
+export function SessionProvider({ initial, children }: { initial: SessionState | null; children: ReactNode }) {
+  seed(initial);
+  return <ServerSession value={initial}>{children}</ServerSession>;
+}
+
 export function useCurrentUser(): SessionState {
-  return useSyncExternalStore(
+  const fromServer = useContext(ServerSession);
+  const current = useSyncExternalStore(
     subscribe,
     () => session,
     () => LOADING,
   );
+  // Hydration and the server render read `LOADING`; the server's answer stands in for it until the store has its own.
+  return current.status === 'loading' && fromServer ? fromServer : current;
 }

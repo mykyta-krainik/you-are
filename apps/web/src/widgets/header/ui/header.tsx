@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { lazy, Suspense, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { useCurrentUser } from '@/entities/user';
 import { logo } from '@/shared/brand';
 import { ROUTES } from '@/shared/config';
@@ -11,9 +11,24 @@ import { ThemeToggle } from '@/shared/ui';
 import { navState } from '../lib/active-nav';
 import { AvatarPlaceholder } from './avatar';
 
-// Base UI's Menu is the heaviest part of the header and a closed menu needs none of it, so it loads on its own
-// while the avatar holds its place.
-const UserMenu = lazy(() => import('./user-menu').then((module) => ({ default: module.UserMenu })));
+/**
+ * Base UI's Menu is the heaviest part of the header and a closed menu needs none of it, so it loads on its own after
+ * the page is up. The avatar is the inert look-alike until then, on the server, in hydration and after, so the one
+ * swap to the real button changes nothing the eye can see (a Suspense boundary here swapped twice around hydration).
+ */
+function Account({ email }: { email: string }) {
+  const [Menu, setMenu] = useState<ComponentType<{ email: string }> | null>(null);
+  useEffect(() => {
+    let current = true;
+    void import('./user-menu').then((module) => {
+      if (current) setMenu(() => module.UserMenu);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+  return Menu ? <Menu email={email} /> : <AvatarPlaceholder email={email} />;
+}
 
 /** The login and register pages get the signed-out header and never ask for the session. */
 const AUTH_ROUTES: readonly string[] = [ROUTES.login, ROUTES.register];
@@ -68,9 +83,7 @@ function SessionParts({ pathname }: { pathname: string | null }) {
             </NavLink>
           </nav>
           <HeaderEnd>
-            <Suspense fallback={<AvatarPlaceholder email={session.user.email} />}>
-              <UserMenu email={session.user.email} />
-            </Suspense>
+            <Account email={session.user.email} />
           </HeaderEnd>
         </>
       );

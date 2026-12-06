@@ -1,5 +1,7 @@
 import type { Lang, Mode } from '@you-are/shared';
 
+export { apiOrigin } from './api-origin';
+
 export const ROUTES = {
   login: '/login',
   register: '/register',
