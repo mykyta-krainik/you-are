@@ -41,7 +41,8 @@ async function chooseLeader(page: Page, name: string) {
   await chooseEnglish(page);
   await page.getByRole('searchbox', { name: 'Business leader' }).fill(name);
   await page.getByRole('button', { name: 'Search' }).click();
-  await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  // The one article titled exactly like the search is taken without a click.
+  await expect(page.getByText(`Exact match for “${name}”.`)).toBeVisible();
 }
 
 test('register, start a story, make 2 decisions, reload and resume', async ({ page }) => {

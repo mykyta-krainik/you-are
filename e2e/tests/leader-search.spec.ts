@@ -1,0 +1,87 @@
+import { randomUUID } from 'node:crypto';
+import { expect, type Page } from '@playwright/test';
+import { test } from './support';
+
+async function openNewStory(page: Page) {
+  await page.goto('/register');
+  await page.getByLabel('Email').fill(`e2e-${randomUUID()}@example.com`);
+  await page.getByLabel('Password').fill('e2e-password-1');
+  await page.getByRole('button', { name: 'Register' }).click();
+  await expect(page.getByRole('heading', { name: 'My stories' })).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'New story' }).click();
+  await expect(page.getByRole('heading', { name: 'New story' })).toBeVisible();
+}
+
+async function search(page: Page, text: string) {
+  await page.getByRole('searchbox', { name: 'Business leader' }).fill(text);
+  await page.getByRole('button', { name: 'Search' }).click();
+}
+
+/** The thumbnail was fetched and decoded, not just given a URL. */
+async function expectPhotoLoaded(page: Page, pageId: number) {
+  const photo = page.locator(`img[src$="/thumb/${pageId}.svg"]`);
+  await expect(photo).toHaveCount(1);
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+}
+
+test('several people match: the user picks, with a photo and a description for each', async ({ page }) => {
+  await openNewStory(page);
+  await search(page, 'Kovalenko');
+
+  const marta = page.getByRole('button', { name: /^Marta Kovalenko/ });
+  const ivan = page.getByRole('button', { name: /^Ivan Kovalenko/ });
+  await expect(marta).toBeVisible();
+  await expect(ivan).toBeVisible();
+  await expect(ivan).toContainText('Ukrainian shipping entrepreneur (born 1949)');
+  await expect(marta).toContainText('Ukrainian-born business executive (born 1971)');
+  // The disambiguation page "Kovalenko" is not a person, so it is not offered.
+  await expect(page.getByRole('main').getByRole('button', { name: /^Kovalenko/ })).toHaveCount(0);
+  await expectPhotoLoaded(page, 1001);
+  await expectPhotoLoaded(page, 1003);
+  // Nothing was chosen for the user.
+  await expect(page.getByRole('button', { name: 'Choose someone else' })).toHaveCount(0);
+
+  await ivan.click();
+  const chosen = page.getByRole('main').locator('.chosen');
+  await expect(chosen).toContainText('Ivan Kovalenko');
+  await expect(chosen).toContainText('Ukrainian shipping entrepreneur (born 1949)');
+  await expect(page.getByText(/^Exact match for/)).toHaveCount(0);
+
+  // Going back finds the search as it was left.
+  await page.getByRole('button', { name: 'Choose someone else' }).click();
+  await expect(page.getByRole('searchbox', { name: 'Business leader' })).toHaveValue('Kovalenko');
+  await expect(marta).toBeVisible();
+  await expect(ivan).toBeVisible();
+});
+
+test('one exact title is taken at once, and the other results stay one click away', async ({ page }) => {
+  await openNewStory(page);
+  await search(page, 'marta kovalenko');
+
+  const chosen = page.getByRole('main').locator('.chosen');
+  await expect(chosen).toContainText('Marta Kovalenko');
+  await expect(chosen).toContainText('Ukrainian-born business executive (born 1971)');
+  await expect(page.getByText('Exact match for “marta kovalenko”.')).toBeVisible();
+  await expectPhotoLoaded(page, 1001);
+
+  await page.getByRole('button', { name: 'Choose someone else' }).click();
+  await expect(page.getByRole('searchbox', { name: 'Business leader' })).toHaveValue('marta kovalenko');
+  await expect(page.getByRole('button', { name: /^Marta Kovalenko/ })).toBeVisible();
+});
+
+test('a person with no lead image gets an initial in the same frame', async ({ page }) => {
+  await openNewStory(page);
+  await search(page, 'Elena Voss');
+
+  const chosen = page.getByRole('main').locator('.chosen');
+  await expect(chosen).toContainText('Elena Voss');
+  await expect(chosen.locator('img')).toHaveCount(0);
+  await expect(chosen.locator('.leader-photo')).toHaveText('E');
+});
+
+test('no match says so and chooses nothing', async ({ page }) => {
+  await openNewStory(page);
+  await search(page, 'Nobody Atall');
+  await expect(page.getByText('No Wikipedia article matches “Nobody Atall”.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose someone else' })).toHaveCount(0);
+});
