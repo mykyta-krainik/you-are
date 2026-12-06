@@ -1,7 +1,8 @@
 'use client';
 
 import type { Lang, StoryId } from '@you-are/shared';
-import { useEffect, useRef } from 'react';
+import { useCallback, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { TurningPointTitle } from '@/entities/leader';
 import { Scorecard } from '@/entities/scorecard';
 import { StorySource, StoryText, useStory, type FeedTurn, type StorySession } from '@/entities/story';
@@ -10,9 +11,22 @@ import { ErrorNotice, Skeleton } from '@/shared/ui';
 import { DecisionForm } from './decision-form';
 import { EndScreen } from './end-screen';
 import { TurnFailed } from './turn-failed';
+import { useFollowBottom } from '../lib/use-follow-bottom';
+import { roundEntries } from '../lib/rounds';
+import { turnAnchor, turnLabel } from '../lib/turn-label';
+import { RoundsPlaceholder } from './rounds-trigger';
+
+// Base UI's Menu is too heavy for the story page's first load, so it gets its own chunk. Until it arrives the
+// look-alike button holds its place, and no one needs the menu in that first moment.
+const RoundMenu = dynamic(() => import('./round-menu').then((module) => module.RoundMenu), {
+  ssr: false,
+  loading: () => <RoundsPlaceholder />,
+});
 
 /** One reading column, turns separated by space and the player's lit words. */
 const STORY = 'mx-auto max-w-150';
+/** `scroll-mt` clears the sticky scorecard when the round menu scrolls a turn to the top. */
+const TURN = 'mb-12 scroll-mt-20';
 const TURN_LABEL = 'mx-0 mt-0 mb-3 text-[0.875rem] text-muted-foreground';
 
 export function StoryFeed({ storyId }: { storyId: StoryId }) {
@@ -36,10 +50,6 @@ export function StoryFeed({ storyId }: { storyId: StoryId }) {
   }
 }
 
-function turnLabel(round: number): string {
-  return round === 0 ? 'Opening' : `Round ${round}`;
-}
-
 /** The player's own words under brass lamplight, in the face they were typed in. */
 const LIT =
   'box-decoration-clone px-[0.4em] py-[0.3em] text-lit whitespace-pre-line [background:linear-gradient(var(--brass-wash),var(--brass-wash))_no-repeat_0_0/100%_100%] [overflow-wrap:anywhere]';
@@ -47,7 +57,7 @@ const LIT =
 /** `fresh` marks the decision that was just sent, so its light sweeps in once. */
 function TurnItem({ turn, lang, fresh }: { turn: FeedTurn; lang: Lang; fresh: boolean }) {
   return (
-    <li className="mb-12">
+    <li id={turnAnchor(turn.round)} className={TURN}>
       <p className={TURN_LABEL}>{turnLabel(turn.round)}</p>
       <StoryText text={turn.narrative} lang={lang} />
       {turn.decision !== null && (
@@ -64,13 +74,18 @@ function StoryView({ storyId, session, reload }: { storyId: StoryId; session: St
   const { story, turns, stream } = session;
   const lastTurn = turns.at(-1);
   const streamingRound = stream.phase === 'streaming' ? stream.round : null;
-  const tailRef = useRef<HTMLLIElement>(null);
+  const streamed = stream.phase === 'streaming' ? stream.text.length : 0;
+  const { pin, unpin } = useFollowBottom(`${turns.length}:${stream.phase}:${streamed}`, streamingRound !== null);
+  const rounds = useMemo(() => roundEntries(turns, stream), [turns, stream]);
 
-  useEffect(() => {
-    if (streamingRound === null) return;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    tailRef.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
-  }, [streamingRound]);
+  const jumpTo = useCallback(
+    (round: number) => {
+      unpin();
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById(turnAnchor(round))?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+    },
+    [unpin],
+  );
 
   return (
     <article className={STORY}>
@@ -95,7 +110,7 @@ function StoryView({ storyId, session, reload }: { storyId: StoryId; session: St
           <TurnItem key={turn.round} turn={turn} lang={story.lang} fresh={turn.round + 1 === streamingRound} />
         ))}
         {stream.phase === 'streaming' && (
-          <li className="mb-12" ref={tailRef} aria-busy="true">
+          <li id={turnAnchor(stream.round)} className={TURN} aria-busy="true">
             <p className={TURN_LABEL}>{turnLabel(stream.round)}</p>
             {stream.text ? (
               <StoryText text={stream.text} lang={story.lang} streaming />
@@ -105,7 +120,7 @@ function StoryView({ storyId, session, reload }: { storyId: StoryId; session: St
           </li>
         )}
         {stream.phase === 'failed' && (
-          <li className="mb-12">
+          <li id={turnAnchor(stream.round)} className={TURN}>
             <p className={TURN_LABEL}>{turnLabel(stream.round)}</p>
             <TurnFailed storyId={storyId} round={stream.round} failure={stream.failure} reload={reload} />
           </li>
@@ -123,6 +138,8 @@ function StoryView({ storyId, session, reload }: { storyId: StoryId; session: St
             round={lastTurn.round}
             generating={stream.phase === 'streaming'}
             reload={reload}
+            onSend={pin}
+            actions={rounds.length > 0 ? <RoundMenu rounds={rounds} onJump={jumpTo} /> : undefined}
           />
         )
       )}

@@ -1,7 +1,7 @@
 'use client';
 
 import { LIMITS, SCORING, type Mode, type StoryId } from '@you-are/shared';
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { decide } from '@/entities/story';
 import { describeError, type ErrorInfo } from '@/shared/api';
 import { useCountdown } from '@/shared/lib';
@@ -17,9 +17,13 @@ type Props = {
   /** True while the next turn is being written. */
   generating: boolean;
   reload: () => void;
+  /** Called when a decision is sent, before the answer arrives: the feed scrolls down to meet it. */
+  onSend?: () => void;
+  /** Shown at the end of the question's row, such as the round menu. */
+  actions?: ReactNode;
 };
 
-export function DecisionForm({ storyId, mode, round, generating, reload }: Props) {
+export function DecisionForm({ storyId, mode, round, generating, reload, onSend, actions }: Props) {
   const [text, setText] = useState('');
   const [pending, setPending] = useState(false);
   // An error belongs to the round it was raised for; once the story moves on, it no longer applies.
@@ -33,6 +37,7 @@ export function DecisionForm({ storyId, mode, round, generating, reload }: Props
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     if (!decision || locked || waiting) return;
+    onSend?.();
     setPending(true);
     setFailure(null);
     try {
@@ -53,8 +58,19 @@ export function DecisionForm({ storyId, mode, round, generating, reload }: Props
     mode === 'realistic' ? `Decision ${round + 1} of ${SCORING.winRounds}: what do you do?` : 'What do you do?';
 
   return (
-    <form className="flex flex-col gap-3" onSubmit={submit} aria-busy={locked}>
-      <Label htmlFor="decision">{label}</Label>
+    // Sticky: the box stays at the foot of the screen while the story is read above it. Opaque, so text never shows through.
+    <form
+      className="sticky bottom-0 z-1 flex flex-col gap-3 border-t border-border bg-background pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      onSubmit={submit}
+      aria-busy={locked}
+    >
+      {/* The row keeps its height when there is no menu yet, so the box does not jump when one appears. */}
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <Label htmlFor="decision" className="min-w-0">
+          {label}
+        </Label>
+        {actions}
+      </div>
       <Textarea
         id="decision"
         variant="ruled"
@@ -62,7 +78,8 @@ export function DecisionForm({ storyId, mode, round, generating, reload }: Props
         onChange={(event) => setText(event.target.value)}
         onKeyDown={onKeyDown}
         maxLength={LIMITS.decisionChars}
-        rows={4}
+        rows={2}
+        className="max-h-[40vh]"
         disabled={locked}
         aria-describedby="decision-count"
         placeholder={generating ? 'Wait for the scene to finish…' : 'Describe your decision in your own words.'}
