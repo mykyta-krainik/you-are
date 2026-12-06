@@ -1,0 +1,32 @@
+import { expect } from '@playwright/test';
+import { test } from './support';
+
+for (const [path, heading] of [
+  ['/login', 'Log in'],
+  ['/register', 'Create an account'],
+] as const) {
+  test(`${path}: the password can be revealed, then hidden again`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    const password = page.getByLabel('Password');
+    await password.fill('e2e-password-1');
+    await expect(password).toHaveAttribute('type', 'password');
+
+    await page.getByRole('button', { name: 'Show password' }).click();
+    await expect(password).toHaveAttribute('type', 'text');
+    await expect(password).toHaveValue('e2e-password-1');
+
+    await page.getByRole('button', { name: 'Hide password' }).click();
+    await expect(password).toHaveAttribute('type', 'password');
+    await expect(password).toHaveValue('e2e-password-1');
+  });
+}
+
+test('the reveal button does not submit the form', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('nobody@example.com');
+  await page.getByLabel('Password').fill('e2e-password-1');
+  await page.getByRole('button', { name: 'Show password' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
