@@ -15,8 +15,8 @@ function YearAndTitle({ turningPoint, yearClassName = YEAR }: { turningPoint: Tu
 /** Year and title, written in the story language, as the subtitle of the story page. */
 export function TurningPointTitle({ turningPoint, lang }: Props) {
   return (
-    <p className="m-0 font-serif text-[1.25rem] leading-[1.35] font-normal" lang={lang}>
-      <YearAndTitle turningPoint={turningPoint} yearClassName={`mr-2 font-sans text-[1rem] ${YEAR}`} />
+    <p className="m-0 font-serif text-[1.25rem] leading-[1.35] font-normal flex items-center gap-2" lang={lang}>
+      <YearAndTitle turningPoint={turningPoint} yearClassName={`font-sans text-[1rem] ${YEAR}`} />
     </p>
   );
 }
