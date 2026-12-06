@@ -69,7 +69,7 @@ export function DecisionForm({ storyId, mode, round, generating, reload }: Props
         <span id="decision-count" className={full ? 'counter counter-full' : 'counter'}>
           {text.length} / {LIMITS.decisionChars}
         </span>
-        <span className="visually-hidden" aria-live="polite">
+        <span className="sr-only" aria-live="polite">
           {full ? 'Character limit reached.' : ''}
         </span>
         <Button type="submit" disabled={locked || waiting || !decision}>

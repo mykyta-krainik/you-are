@@ -12,7 +12,10 @@ export function LeaderPhoto({ thumbnail, name }: { thumbnail: Thumbnail | null; 
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const showImage = thumbnail !== null && thumbnail.url !== failedUrl;
   return (
-    <span className="leader-photo" aria-hidden="true">
+    <span
+      className="block h-17.5 w-14 flex-none overflow-hidden rounded-lg border border-border bg-background"
+      aria-hidden="true"
+    >
       {showImage ? (
         // Wikimedia already sized it; the image optimiser would only add a hop and a quota.
         <img
@@ -23,10 +26,11 @@ export function LeaderPhoto({ thumbnail, name }: { thumbnail: Thumbnail | null; 
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
+          className="block size-full object-cover object-top"
           onError={() => setFailedUrl(thumbnail.url)}
         />
       ) : (
-        <span className="leader-photo-initial">{Array.from(name.trim())[0]?.toUpperCase()}</span>
+        <span className="grid size-full place-items-center font-serif text-[1.5rem] text-muted-foreground">{Array.from(name.trim())[0]?.toUpperCase()}</span>
       )}
     </span>
   );

@@ -43,7 +43,7 @@ test('several people match: the user picks, with a photo and a description for e
   await expect(page.getByRole('button', { name: 'Choose someone else' })).toHaveCount(0);
 
   await ivan.click();
-  const chosen = page.getByRole('main').locator('.chosen');
+  const chosen = page.getByRole('group', { name: 'Chosen leader' });
   await expect(chosen).toContainText('Ivan Kovalenko');
   await expect(chosen).toContainText('Ukrainian shipping entrepreneur (born 1949)');
   await expect(page.getByText(/^Exact match for/)).toHaveCount(0);
@@ -59,7 +59,7 @@ test('one exact title is taken at once, and the other results stay one click awa
   await openNewStory(page);
   await search(page, 'marta kovalenko');
 
-  const chosen = page.getByRole('main').locator('.chosen');
+  const chosen = page.getByRole('group', { name: 'Chosen leader' });
   await expect(chosen).toContainText('Marta Kovalenko');
   await expect(chosen).toContainText('Ukrainian-born business executive (born 1971)');
   await expect(page.getByText('Exact match for “marta kovalenko”.')).toBeVisible();
@@ -74,10 +74,10 @@ test('a person with no lead image gets an initial in the same frame', async ({ p
   await openNewStory(page);
   await search(page, 'Elena Voss');
 
-  const chosen = page.getByRole('main').locator('.chosen');
+  const chosen = page.getByRole('group', { name: 'Chosen leader' });
   await expect(chosen).toContainText('Elena Voss');
   await expect(chosen.locator('img')).toHaveCount(0);
-  await expect(chosen.locator('.leader-photo')).toHaveText('E');
+  await expect(chosen.getByText('E', { exact: true })).toBeVisible();
 });
 
 test('no match says so and chooses nothing', async ({ page }) => {

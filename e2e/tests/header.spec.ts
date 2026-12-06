@@ -11,7 +11,7 @@ async function watchHeader(page: Page) {
     (header as HTMLElement & { marker?: number }).marker = 1;
     watched.logoGaps = 0;
     new MutationObserver(() => {
-      if (!document.querySelector('header .wordmark img')) watched.logoGaps! += 1;
+      if (!document.querySelector('header img')) watched.logoGaps! += 1;
     }).observe(document.body, { childList: true, subtree: true });
   });
 }

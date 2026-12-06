@@ -4,6 +4,7 @@ import type { StoryId } from '@you-are/shared';
 import { useEffect, useState } from 'react';
 import { SignedIn } from '@/features/auth';
 import { ROUTES } from '@/shared/config';
+import { Page } from '@/shared/ui';
 import { StoryFeed } from '@/widgets/story-feed';
 import { preloadLanguageSelect, StorySetup } from './story-setup';
 
@@ -22,7 +23,7 @@ export function NewStoryPage() {
 
   return (
     <SignedIn>
-      <main>{storyId ? <StoryFeed storyId={storyId} /> : <StorySetup onStarted={onStarted} />}</main>
+      <Page>{storyId ? <StoryFeed storyId={storyId} /> : <StorySetup onStarted={onStarted} />}</Page>
     </SignedIn>
   );
 }

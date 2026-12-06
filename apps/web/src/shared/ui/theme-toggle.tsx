@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore, type ReactNode } from 'react';
+import { cn } from '@/shared/lib/utils';
 import { parseThemeMode, THEME_STORAGE_KEY, type ThemeMode } from './theme-script';
 
 let current: ThemeMode | null = null;
@@ -102,24 +103,24 @@ const OPTIONS: { mode: ThemeMode; label: string; icon: ReactNode }[] = [
  * System, light or dark, remembered in localStorage. The server renders `system` checked; the
  * brass mark under the active option comes from `data-theme` in CSS, so it is right before hydration.
  */
-export function ThemeToggle() {
+export function ThemeToggle({ className }: { className?: string }) {
   const mode = useSyncExternalStore(subscribe, getMode, () => 'system' as const);
 
   return (
-    <fieldset className="theme-toggle">
-      <legend className="visually-hidden">Theme</legend>
+    <fieldset className={cn('theme-toggle', className)}>
+      <legend className="sr-only">Theme</legend>
       {OPTIONS.map((option) => (
         <label key={option.mode} className="theme-option" data-mode={option.mode}>
           <input
             type="radio"
             name="theme"
             value={option.mode}
-            className="visually-hidden"
+            className="sr-only"
             checked={mode === option.mode}
             onChange={() => choose(option.mode)}
           />
           {option.icon}
-          <span className="visually-hidden">{option.label}</span>
+          <span className="sr-only">{option.label}</span>
         </label>
       ))}
     </fieldset>

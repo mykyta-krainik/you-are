@@ -2,16 +2,24 @@
    The theme toggle forces a scheme with data-theme on <html>. Brass belongs to the player's words,
    the primary action, the focus ring and the active theme mark, nothing else.
 
-   Controls are shadcn/ui components in src/shared/ui, styled with Tailwind. Every rule in this file
-   sits in a layer below Tailwind's utilities, so none of it can override a component's classes. It can
-   still fill a property a component leaves unset, so no rule here styles bare controls beyond the
+   Controls, the header and the page layouts are styled with Tailwind utilities in their components. What
+   stays here is the story's own look (the reading column, lit decisions, ledger strip, end screen), the
+   theme toggle (it follows data-theme on <html>), the tokens and the element defaults. Every rule in this
+   file sits in a layer below Tailwind's utilities, so none of it can override a component's classes. It
+   can still fill a property a component leaves unset, so no rule here styles bare controls beyond the
    font reset in base. There is no Tailwind preflight: base below is the only reset. */
 @layer theme, base, app, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @import 'tw-animate-css';
-/* Utilities are generated for the components in shared/ui only; pages and widgets use this file. */
-@source '../../shared/ui';
+/* Utilities are generated for everything under src. */
+@source '../..';
+
+/* The header's two breakpoints, inclusive as `max-width` is (Tailwind's own max-* is exclusive, so it would be
+   off by one pixel). `narrow`: the logo and the theme on one row, the nav and Log out on the next. `squeezed`:
+   beside the nav and Log out the email would shrink to a few letters, so it goes. */
+@custom-variant narrow (@media (max-width: 640px));
+@custom-variant squeezed (@media (max-width: 719px));
 
 /* shadcn/ui's colour names, mapped onto the brand tokens below. Tailwind's own palette, shadows and
    radii are cleared, so a stock class such as bg-zinc-900 or shadow-md produces nothing. */
@@ -121,16 +129,6 @@
     height: auto;
   }
 
-  main {
-    max-width: var(--page-width);
-    margin: 0 auto;
-    padding: var(--gutter);
-  }
-
-  main.narrow {
-    max-width: var(--page-narrow);
-  }
-
   a {
     color: inherit;
     text-decoration-color: var(--muted);
@@ -191,85 +189,6 @@
 }
 
 @layer app {
-  .muted {
-    color: var(--muted);
-  }
-
-  .hint {
-    display: block;
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.9rem;
-  }
-
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  /* Header: the rule runs edge to edge, the contents line up with the page column. */
-
-  .header {
-    display: flex;
-    align-items: center;
-    gap: 0 1.75rem;
-    padding: 0.25rem max(var(--gutter), (100% - var(--page-width)) / 2 + var(--gutter));
-    border-bottom: 1px solid var(--line);
-  }
-
-  /* The masks and "You are": the decisions that go well and the ones that go badly. */
-  .wordmark {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 44px;
-    font-family: var(--serif);
-    font-size: 1.375rem;
-    font-weight: 600;
-    font-variation-settings: 'opsz' 72;
-    line-height: 1.5;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-
-  .wordmark img {
-    display: block;
-  }
-
-  /* Also the empty slot the header keeps while the session loads, so a narrow header does not grow a row later. */
-  .header-nav {
-    display: flex;
-    flex-shrink: 0;
-    gap: 1.25rem;
-    min-height: 44px;
-  }
-
-  .header-nav a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    white-space: nowrap;
-    color: var(--muted);
-    text-decoration: none;
-  }
-
-  .header-nav a:hover {
-    color: var(--ink);
-  }
-
-  .header-end {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    min-width: 0;
-    margin-left: auto;
-  }
-
   /* Theme: three icons in one 1px frame, with a brass bar under the active one. The frame is a
      shadow, so each option keeps the full 44px height. Native radios, so the arrow keys work and
      the mark is right before hydration; a shadcn ToggleGroup is pressed buttons and would be neither. */
@@ -308,67 +227,13 @@
     box-shadow: inset 0 -2px var(--brass);
   }
 
-  /* The one header item that gives way: it truncates before anything wraps. */
-  .header-email {
-    max-width: 16rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--muted);
-    font-size: 0.9rem;
-  }
-
-  /* Auth form */
-
-  .auth-form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  /* Story list */
-
-  .page-title {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 1rem;
-  }
-
-  .page-title h1 {
-    margin: 0;
-  }
-
-  .empty {
-    padding: 2rem 1rem;
-    text-align: center;
-    border: 1px dashed var(--line);
-    border-radius: var(--radius);
-  }
-
-  .story-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    gap: 0.75rem;
-  }
-
-  .story-card-skeleton {
-    height: 9.5rem;
-  }
-
+  /* The scorecard on a story's card in the list, in one line. */
   .scorecard-compact {
     display: flex;
     flex-wrap: wrap;
     gap: 0 1rem;
     color: var(--muted);
     font-size: 0.9rem;
-  }
-
-  .story-card-action {
-    font-weight: 600;
   }
 
   /* Scorecard: a ledger strip of numbers, not a set of cards */
@@ -654,184 +519,8 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .setup {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-
-  .setup-step {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .setup-step > [data-slot='button'] {
-    align-self: flex-start;
-  }
-
-  .chosen {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.75rem 0.875rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-  }
-
-  .chosen-text {
-    flex: 1 1 10rem;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-  }
-
-  /* The lead image from Wikipedia, in a fixed 4:5 frame (its thumbnails are 120x150) so cards line up with or
-     without one. Faces sit at the top of a portrait, so crop from the bottom. */
-  .leader-photo {
-    flex: none;
-    display: block;
-    width: 3.5rem;
-    height: 4.375rem;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--page);
-  }
-
-  .leader-photo img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: top;
-  }
-
-  .leader-photo-initial {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 100%;
-    font-family: var(--serif);
-    font-size: 1.5rem;
-    color: var(--muted);
-  }
-
-  .candidate {
-    display: flex;
-    gap: 0.875rem;
-    align-items: flex-start;
-  }
-
-  .candidate-text {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  /* Some descriptions run to a paragraph (uk "Ілон Маск"); two lines is enough to tell people apart. */
-  .candidate-text [data-slot='card-description'] {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-  }
-
-  .search {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .search-row {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .candidates {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    gap: 0.75rem;
-  }
-
-  /* The source link sits under the card the whole of which is the choice. */
-  .candidate-links {
-    display: flex;
-    gap: 0.75rem;
-    align-items: center;
-    margin: 0.375rem 0 0;
-    padding: 0 1rem;
-    font-size: 0.85rem;
-  }
-
-  .evidence {
-    padding: 0.25rem 1rem 0 2.8125rem;
-    font-size: 0.85rem;
-    color: var(--muted);
-  }
-
-  .evidence blockquote {
-    margin: 0.25rem 0;
-    font-style: italic;
-  }
-
-  /* Stream probe */
-
-  .probe {
-    margin-top: 1rem;
-    border-collapse: collapse;
-  }
-
-  .probe th,
-  .probe td {
-    padding: 0.25rem 0.75rem;
-    text-align: left;
-    border-bottom: 1px solid var(--line);
-    overflow-wrap: anywhere;
-  }
-
-  /* Below the full column the email would shrink to a few letters, so it goes first. */
-  @media (max-width: 719px) {
-    .header-email {
-      display: none;
-    }
-  }
-
-  /* Narrow: the logo and the theme on the first row, the nav and Log out on the second. */
+  /* The header's own narrow layout is in widgets/header; the toggle's options are its own. */
   @media (max-width: 640px) {
-    .header {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      grid-template-areas: 'brand theme' 'nav end';
-    }
-
-    .wordmark {
-      grid-area: brand;
-    }
-
-    .header-nav {
-      grid-area: nav;
-    }
-
-    .header-end {
-      display: contents;
-    }
-
-    .header-end > * {
-      justify-self: end;
-    }
-
-    .theme-toggle {
-      grid-area: theme;
-    }
-
     .theme-option {
       width: 44px;
     }

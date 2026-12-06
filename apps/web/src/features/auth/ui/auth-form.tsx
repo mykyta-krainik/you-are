@@ -58,7 +58,7 @@ export function AuthForm({ mode }: { mode: keyof typeof FORMS }) {
   }
 
   return (
-    <form className="auth-form" onSubmit={onSubmit}>
+    <form className="flex flex-col gap-3" onSubmit={onSubmit}>
       <h1>{form.title}</h1>
       <Label>
         Email

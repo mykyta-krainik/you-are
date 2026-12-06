@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { ErrorNotice } from '@/shared/ui';
+import { ErrorNotice, Page } from '@/shared/ui';
 import { useRequiredUser } from '../model/use-required-user';
 
 /** Renders `children` once the visitor is signed in; anonymous visitors go to the login page. */
@@ -13,17 +13,17 @@ export function SignedIn({ children }: { children: ReactNode }) {
     case 'anonymous':
       // The header already holds the page's place; this wait is usually too short to show anything for.
       return (
-        <main className="narrow" aria-busy="true">
-          <span className="visually-hidden" role="status">
+        <Page narrow aria-busy="true">
+          <span className="sr-only" role="status">
             Loading…
           </span>
-        </main>
+        </Page>
       );
     case 'error':
       return (
-        <main className="narrow">
+        <Page narrow>
           <ErrorNotice error={{ message: `Could not load your session: ${session.message}` }} />
-        </main>
+        </Page>
       );
     case 'authenticated':
       return children;

@@ -6,6 +6,7 @@ import { LeaderPhoto, searchLeaders, type LeaderCandidate } from '@/entities/lea
 import { describeError, type ErrorInfo } from '@/shared/api';
 import { LANG_NAMES } from '@/shared/config';
 import { Badge, Button, Card, CardDescription, CardTitle, ErrorNotice, Input, Label } from '@/shared/ui';
+import { STEP } from './step';
 
 type SearchState =
   | { status: 'idle' }
@@ -37,12 +38,12 @@ export function LeaderSearch({ lang, onChoose }: Props) {
   }
 
   return (
-    <section className="setup-step" aria-labelledby="leader-label">
-      <form className="search" onSubmit={search}>
+    <section className={STEP} aria-labelledby="leader-label">
+      <form className="flex flex-col gap-1" onSubmit={search}>
         <Label id="leader-label" htmlFor="leader">
           Business leader
         </Label>
-        <div className="search-row">
+        <div className="flex gap-2">
           <Input
             id="leader"
             type="search"
@@ -69,18 +70,18 @@ export function LeaderSearch({ lang, onChoose }: Props) {
 
 function Candidates({ lang, query, candidates, onChoose }: Props & { query: string; candidates: LeaderCandidate[] }) {
   if (candidates.length === 0) {
-    return <p className="muted">No Wikipedia article matches “{query}”. Check the spelling or try the full name.</p>;
+    return <p className="text-muted-foreground">No Wikipedia article matches “{query}”. Check the spelling or try the full name.</p>;
   }
   return (
     <>
-      <p className="muted">Choose the right person:</p>
-      <ul className="candidates">
+      <p className="text-muted-foreground">Choose the right person:</p>
+      <ul className="m-0 grid list-none gap-3 p-0">
         {candidates.map((candidate) => (
           <li key={`${candidate.wikiLang}:${candidate.pageId}`}>
             <Card render={<button type="button" onClick={() => onChoose(candidate)} />}>
-              <span className="candidate">
+              <span className="flex items-start gap-3.5">
                 <LeaderPhoto thumbnail={candidate.thumbnail} name={candidate.title} />
-                <span className="candidate-text">
+                <span className="flex min-w-0 flex-col gap-1 [&_[data-slot=card-description]]:line-clamp-2">
                   <CardTitle lang={candidate.wikiLang}>{candidate.title}</CardTitle>
                   {candidate.description && (
                     <CardDescription lang={candidate.wikiLang}>{candidate.description}</CardDescription>
@@ -88,7 +89,7 @@ function Candidates({ lang, query, candidates, onChoose }: Props & { query: stri
                 </span>
               </span>
             </Card>
-            <p className="candidate-links">
+            <p className="mx-0 mt-1.5 mb-0 flex items-center gap-3 px-4 text-[0.85rem]">
               {candidate.wikiLang !== lang && <Badge>{LANG_NAMES[candidate.wikiLang]} Wikipedia</Badge>}
               <a href={candidate.url} target="_blank" rel="noreferrer">
                 Open on Wikipedia

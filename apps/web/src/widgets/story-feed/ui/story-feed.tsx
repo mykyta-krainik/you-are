@@ -18,7 +18,7 @@ export function StoryFeed({ storyId }: { storyId: StoryId }) {
     case 'loading':
       return (
         <div className="story story-skeleton" role="status">
-          <span className="visually-hidden">Loading the story…</span>
+          <span className="sr-only">Loading the story…</span>
           <Skeleton className="story-skeleton-title" />
           <Skeleton className="story-skeleton-line" />
           <Skeleton className="story-skeleton-line" />
@@ -44,7 +44,7 @@ function TurnItem({ turn, lang, fresh }: { turn: FeedTurn; lang: Lang; fresh: bo
       <StoryText text={turn.narrative} lang={lang} />
       {turn.decision !== null && (
         <p className="turn-decision">
-          <span className="visually-hidden">Your decision: </span>
+          <span className="sr-only">Your decision: </span>
           <span className={fresh ? 'lit lit-fresh' : 'lit'}>{turn.decision}</span>
         </p>
       )}
@@ -90,7 +90,7 @@ function StoryView({ storyId, session, reload }: { storyId: StoryId; session: St
             {stream.text ? (
               <StoryText text={stream.text} lang={story.lang} />
             ) : (
-              <p className="muted">Writing the next scene…</p>
+              <p className="text-muted-foreground">Writing the next scene…</p>
             )}
           </li>
         )}

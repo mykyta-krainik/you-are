@@ -28,7 +28,7 @@ export function StoryCard({ story }: { story: StoryListItem }) {
           {MODE_NAMES[story.mode]} · {LANG_NAMES[story.lang]} · {decisions} · {updated.format(new Date(story.updatedAt))}
         </CardDescription>
         {story.mode === 'realistic' && <Scorecard scores={story.scores} compact />}
-        <span className="story-card-action">{story.status === 'active' ? 'Resume' : 'View summary'} →</span>
+        <span className="font-semibold">{story.status === 'active' ? 'Resume' : 'View summary'} →</span>
       </Card>
     </li>
   );

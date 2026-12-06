@@ -31,13 +31,13 @@ export function Scorecard({ scores, deltas = null, compact = false }: Props) {
           <dt>{row.label}</dt>
           <dd>
             <span className="score-value">{row.value}</span>
-            {row.atRisk && <span className="visually-hidden">, at risk</span>}
+            {row.atRisk && <span className="sr-only">, at risk</span>}
             {row.change && (
               <>
                 <span className={`score-change score-${row.change.trend}`} aria-hidden="true">
                   {row.change.text}
                 </span>
-                <span className="visually-hidden">, {row.change.spoken}</span>
+                <span className="sr-only">, {row.change.spoken}</span>
               </>
             )}
           </dd>

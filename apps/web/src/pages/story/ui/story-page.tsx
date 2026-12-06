@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { SignedIn } from '@/features/auth';
 import { ROUTES } from '@/shared/config';
+import { Page } from '@/shared/ui';
 import { StoryFeed } from '@/widgets/story-feed';
 
 export function StoryPage() {
@@ -13,7 +14,7 @@ export function StoryPage() {
 
   return (
     <SignedIn>
-      <main>
+      <Page>
         {storyId.success ? (
           <StoryFeed storyId={storyId.data} />
         ) : (
@@ -21,7 +22,7 @@ export function StoryPage() {
             This story does not exist. <Link href={ROUTES.stories}>Back to my stories</Link>
           </p>
         )}
-      </main>
+      </Page>
     </SignedIn>
   );
 }

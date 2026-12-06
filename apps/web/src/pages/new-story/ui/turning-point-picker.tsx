@@ -6,7 +6,8 @@ import { TurningPointSummary, type LeaderCandidate, type TurningPointsResponse }
 import { startStory } from '@/entities/story';
 import { describeError, type ErrorInfo } from '@/shared/api';
 import { LANG_NAMES, MODE_NAMES } from '@/shared/config';
-import { Button, ErrorNotice, RadioGroup, RadioGroupChoice } from '@/shared/ui';
+import { Button, ErrorNotice, Hint, RadioGroup, RadioGroupChoice } from '@/shared/ui';
+import { STEP } from './step';
 
 const MODE_TEXT: Record<Mode, string> = {
   realistic: `Cash, morale and reputation start at ${SCORING.start}. Survive ${SCORING.winRounds} decisions to win; any score at ${SCORING.lossThreshold} or below loses.`,
@@ -43,8 +44,8 @@ export function TurningPointPicker({ candidate, lang, turningPoints, onStarted }
   }
 
   return (
-    <form className="setup-step" onSubmit={start}>
-      <p className="muted">
+    <form className={STEP} onSubmit={start}>
+      <p className="text-muted-foreground">
         Facts from{' '}
         <a href={source.url} target="_blank" rel="noreferrer" lang={source.wikiLang}>
           {source.title}
@@ -60,9 +61,9 @@ export function TurningPointPicker({ candidate, lang, turningPoints, onStarted }
             <RadioGroupChoice value={turningPoint.id}>
               <TurningPointSummary turningPoint={turningPoint} lang={lang} />
             </RadioGroupChoice>
-            <details className="evidence">
+            <details className="pt-1 pr-4 pb-0 pl-[2.8125rem] text-[0.85rem] text-muted-foreground">
               <summary>From the article</summary>
-              <blockquote lang={source.wikiLang}>{turningPoint.evidence}</blockquote>
+              <blockquote lang={source.wikiLang} className="mx-0 my-1 italic">{turningPoint.evidence}</blockquote>
             </details>
           </div>
         ))}
@@ -73,13 +74,13 @@ export function TurningPointPicker({ candidate, lang, turningPoints, onStarted }
         {MODES.map((value) => (
           <RadioGroupChoice key={value} value={value}>
             <strong>{MODE_NAMES[value]}</strong>
-            <span className="hint">{MODE_TEXT[value]}</span>
+            <Hint>{MODE_TEXT[value]}</Hint>
           </RadioGroupChoice>
         ))}
       </RadioGroup>
 
       {error && <ErrorNotice error={error} />}
-      <Button type="submit" disabled={turningPointId === null || pending}>
+      <Button type="submit" className="self-start" disabled={turningPointId === null || pending}>
         {pending ? 'Starting…' : 'Start the story'}
       </Button>
     </form>

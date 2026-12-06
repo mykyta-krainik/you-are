@@ -4,7 +4,9 @@ import type { StreamEvent } from '@you-are/shared';
 import { useState } from 'react';
 import { useRequiredUser } from '@/features/auth';
 import { ApiError, apiStream } from '@/shared/api';
-import { Button, ErrorNotice } from '@/shared/ui';
+import { Button, ErrorNotice, Page } from '@/shared/ui';
+
+const CELL = 'border-b border-border px-3 py-1 text-left [overflow-wrap:anywhere]';
 
 type Arrival = { atMs: number; event: StreamEvent };
 
@@ -41,7 +43,7 @@ export function StreamProbePage() {
   }
 
   return (
-    <main>
+    <Page>
       <h1>Stream probe</h1>
       <p>
         Deploy check. Events should arrive spread out over a few seconds, not all at once at the end.
@@ -50,20 +52,20 @@ export function StreamProbePage() {
         {state.status === 'streaming' ? 'Streaming…' : 'Run probe'}
       </Button>
       {state.status !== 'idle' && (
-        <table className="probe">
+        <table className="mt-4 border-collapse">
           <thead>
             <tr>
-              <th>Arrived (ms)</th>
-              <th>Event</th>
-              <th>Data</th>
+              <th className={CELL}>Arrived (ms)</th>
+              <th className={CELL}>Event</th>
+              <th className={CELL}>Data</th>
             </tr>
           </thead>
           <tbody>
             {state.arrivals.map(({ atMs, event }, index) => (
               <tr key={index}>
-                <td>{atMs}</td>
-                <td>{event.event}</td>
-                <td>
+                <td className={CELL}>{atMs}</td>
+                <td className={CELL}>{event.event}</td>
+                <td className={CELL}>
                   <code>{JSON.stringify(event.data)}</code>
                 </td>
               </tr>
@@ -73,6 +75,6 @@ export function StreamProbePage() {
       )}
       {state.status === 'finished' && <p>Stream closed.</p>}
       {state.status === 'failed' && <ErrorNotice error={{ message: state.message }} />}
-    </main>
+    </Page>
   );
 }

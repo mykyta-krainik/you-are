@@ -6,7 +6,8 @@ import { Activity, useState } from 'react';
 import { getTurningPoints, LeaderPhoto, type LeaderCandidate, type TurningPointsResponse } from '@/entities/leader';
 import { describeError, type ErrorInfo } from '@/shared/api';
 import { LANG_NAMES } from '@/shared/config';
-import { Button, ErrorNotice, Label, SelectPlaceholder } from '@/shared/ui';
+import { Button, ErrorNotice, Hint, Label, SelectPlaceholder } from '@/shared/ui';
+import { STEP } from './step';
 import { LeaderSearch, type ChooseLeader } from './leader-search';
 import { TurningPointPicker } from './turning-point-picker';
 
@@ -50,15 +51,13 @@ export function StorySetup({ onStarted }: { onStarted: (id: StoryId) => void }) 
   };
 
   return (
-    <div className="setup">
+    <div className="flex flex-col gap-5">
       <h1>New story</h1>
 
-      <section className="setup-step">
+      <section className={STEP}>
         <Label htmlFor="lang">Story language</Label>
         <LanguageSelect id="lang" describedBy="lang-hint" value={lang} onChange={setLang} disabled={choice !== null} />
-        <p id="lang-hint" className="hint">
-          The story is written in this language. The interface stays in English.
-        </p>
+        <Hint id="lang-hint">The story is written in this language. The interface stays in English.</Hint>
       </section>
 
       {/* Hidden, not unmounted, while a leader is chosen: "Choose someone else" finds the search as it was left. */}
@@ -68,23 +67,27 @@ export function StorySetup({ onStarted }: { onStarted: (id: StoryId) => void }) 
 
       {choice !== null && (
         <>
-          <section className="setup-step chosen">
+          <section
+            role="group"
+            aria-label="Chosen leader"
+            className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-3 rounded-lg border border-border bg-card px-4 py-3"
+          >
             <LeaderPhoto thumbnail={choice.candidate.thumbnail} name={choice.candidate.title} />
-            <div className="chosen-text">
+            <div className="flex min-w-0 flex-[1_1_10rem] flex-col gap-0.5">
               <strong lang={choice.candidate.wikiLang}>{choice.candidate.title}</strong>
               {choice.candidate.description && (
-                <span className="muted" lang={choice.candidate.wikiLang}>
+                <span className="text-muted-foreground" lang={choice.candidate.wikiLang}>
                   {choice.candidate.description}
                 </span>
               )}
-              {choice.exactFor !== null && <span className="hint">Exact match for “{choice.exactFor}”.</span>}
+              {choice.exactFor !== null && <Hint>Exact match for “{choice.exactFor}”.</Hint>}
             </div>
-            <Button variant="outline" onClick={() => setChoice(null)}>
+            <Button variant="outline" className="self-start" onClick={() => setChoice(null)}>
               Choose someone else
             </Button>
           </section>
           {choice.turningPoints.status === 'loading' && (
-            <p className="muted" aria-live="polite">
+            <p className="text-muted-foreground" aria-live="polite">
               Reading the Wikipedia article and finding turning points. The first time for a leader can take up to a
               minute.
             </p>
