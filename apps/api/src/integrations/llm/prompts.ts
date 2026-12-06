@@ -6,11 +6,16 @@ export const LANGUAGE_NAMES: Record<Lang, string> = { en: 'English', uk: 'Ukrain
 
 export type PromptTask = 'turningPoints' | 'turn' | 'repair';
 
-/** Output cap for every call, per task and language; Ukrainian text needs more tokens per word. */
+/**
+ * Output cap for every call, per task and language; Ukrainian text needs more tokens per word.
+ * A cap is only a ceiling, paid for by use. A turn is the story plus the summary the model rewrites in full each
+ * round, about 700 tokens in English once the summary has grown (measured), and the repair writes the summary again.
+ * The rest is room for the reasoning some models spend from the same budget: 900 and 400 were cut off at round 5.
+ */
 export const OUTPUT_TOKEN_CAPS: Record<PromptTask, Record<Lang, number>> = {
   turningPoints: { en: 1200, pt: 1400, uk: 2000 },
-  turn: { en: 900, pt: 1000, uk: 1500 },
-  repair: { en: 400, pt: 450, uk: 700 },
+  turn: { en: 1500, pt: 1700, uk: 2600 },
+  repair: { en: 800, pt: 900, uk: 1400 },
 };
 
 /** One model request: system instructions, user prompt and its sampling settings. */

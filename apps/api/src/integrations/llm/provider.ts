@@ -44,7 +44,8 @@ export interface LlmProvider {
   repairMeta(input: RepairInput): Promise<string>;
 }
 
-export type ProviderErrorKind = 'request_failed' | 'invalid_output' | 'provider_not_implemented';
+/** `output_truncated`: the model stopped at its output cap, so its reply is cut off mid-text. */
+export type ProviderErrorKind = 'request_failed' | 'invalid_output' | 'output_truncated' | 'provider_not_implemented';
 
 /** A provider request failed; the fallback chain may try the next provider. */
 export class ProviderError extends Error {

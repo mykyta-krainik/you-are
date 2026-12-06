@@ -100,7 +100,7 @@ describe('withFallback', () => {
     const gateway = withFallback([primary.instance], admitter().admit);
 
     const run = (async () => {
-      for await (const _ of await gateway.streamTurn(context));
+      for await (const chunk of await gateway.streamTurn(context)) void chunk;
     })();
     await expect(run).rejects.toMatchObject({ code: 'upstream_failed', message: expect.stringContaining('stopped before it finished') });
   });

@@ -1,6 +1,6 @@
 import type { TurnContext } from '../../domain/turn-context';
 import { DomainError } from '../../domain/errors';
-import type { LlmProvider, LlmProviderName, RepairInput, TurningPointsInput, TurningPointsReply } from './provider';
+import { ProviderError, type LlmProvider, type LlmProviderName, type RepairInput, type TurningPointsInput, type TurningPointsReply } from './provider';
 
 /**
  * Consumes quota for ONE provider request and returns which candidate to use (the first with quota left).
@@ -18,6 +18,7 @@ export interface LlmGateway {
 type Attempt = { provider: LlmProvider; rest: readonly LlmProvider[] };
 
 const unavailable = () => new DomainError('upstream_failed', 'The story generator is unavailable, try again');
+const cutOff = () => new DomainError('upstream_failed', 'The story generator stopped before it finished, retry this round');
 
 /**
  * Runs each request on the first admitted provider of `chain`. A failure before any text is sent
@@ -62,7 +63,7 @@ export function withFallback(
         return;
       } catch (error) {
         onError(attempt.provider.name, error);
-        if (sent) throw unavailable();
+        if (sent) throw error instanceof ProviderError && error.kind === 'output_truncated' ? cutOff() : unavailable();
       }
       attempt = await admitNext(attempt.rest);
     }

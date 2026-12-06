@@ -5,6 +5,23 @@ import { parseTurningPointsReply } from './turning-points-reply';
 
 const describe = (error: unknown) => (error instanceof Error ? error.message : 'request failed');
 
+type Finished = { finishReason: string; usage: { outputTokens: number | undefined; outputTokenDetails: { reasoningTokens: number | undefined } } };
+
+/**
+ * A reply that stopped at the output cap is cut off, whatever it looks like: the story may end mid-sentence or the
+ * metadata mid-JSON, and a repair or a retry on the same budget would be cut the same way. The message says how the
+ * budget was spent, because the cause is invisible in the text itself.
+ */
+function failIfTruncated(name: LlmProviderName, { finishReason, usage }: Finished, cap: number): void {
+  if (finishReason !== 'length') return;
+  const reasoning = usage.outputTokenDetails.reasoningTokens ?? 0;
+  throw new ProviderError(
+    'output_truncated',
+    name,
+    `the model stopped at its ${cap}-token output limit (${usage.outputTokens ?? cap} tokens written, ${reasoning} on reasoning)`,
+  );
+}
+
 /**
  * Every request is bounded, so a stalled provider fails the turn instead of holding it. A story
  * turn plus its repair call stay inside the 90 s generation lock (GENERATION_LOCK_MS).
@@ -30,12 +47,14 @@ export function createAiSdkProvider(name: LlmProviderName, model: LanguageModel)
   });
 
   async function complete(prompt: Prompt, timeoutMs: number): Promise<string> {
+    let result;
     try {
-      const { text } = await generateText({ ...settings(prompt), timeout: timeoutMs });
-      return text;
+      result = await generateText({ ...settings(prompt), timeout: timeoutMs });
     } catch (error) {
       throw new ProviderError('request_failed', name, describe(error), { cause: error });
     }
+    failIfTruncated(name, result, prompt.maxOutputTokens);
+    return result.text;
   }
 
   return {
@@ -49,9 +68,10 @@ export function createAiSdkProvider(name: LlmProviderName, model: LanguageModel)
     async *streamTurn(context) {
       let sent = false;
       let failure: unknown;
+      const prompt = turnPrompt(context);
+      const result = streamText({ ...settings(prompt), timeout: TIMEOUTS.turn, onError: () => {} });
       try {
-        const { stream } = streamText({ ...settings(turnPrompt(context)), timeout: TIMEOUTS.turn, onError: () => {} });
-        for await (const part of stream) {
+        for await (const part of result.stream) {
           if (part.type === 'error' || part.type === 'abort') {
             failure = part.type === 'error' ? part.error : new Error(part.reason ?? 'stream aborted');
             break;
@@ -65,6 +85,7 @@ export function createAiSdkProvider(name: LlmProviderName, model: LanguageModel)
       }
       if (failure !== undefined) throw new ProviderError('request_failed', name, describe(failure), { cause: failure });
       if (!sent) throw new ProviderError('invalid_output', name, 'the model returned no text');
+      failIfTruncated(name, { finishReason: await result.finishReason, usage: await result.usage }, prompt.maxOutputTokens);
     },
 
     async repairMeta(input) {

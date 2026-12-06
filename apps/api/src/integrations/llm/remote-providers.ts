@@ -6,7 +6,10 @@ import { ProviderError, type LlmProvider, type ProviderTarget, type RemoteProvid
 export type RemoteTarget = Exclude<ProviderTarget, { provider: 'mock' }>;
 
 export function createOpenRouterProvider({ model, apiKey }: RemoteTarget): LlmProvider {
-  return createAiSdkProvider('openrouter', createOpenRouter({ apiKey }).chat(model));
+  // Reasoning tokens count against the output cap, and anthropic/claude-sonnet-5-5 refuses to turn them off ("Reasoning
+  // is mandatory for this endpoint"). `minimal` is the floor it accepts: 0 reasoning tokens in 4 of 4 measured turns,
+  // against 300 to 400 by default, which left a 900-token turn too little room for its own metadata.
+  return createAiSdkProvider('openrouter', createOpenRouter({ apiKey }).chat(model, { reasoning: { effort: 'minimal' } }));
 }
 
 export function createGeminiProvider({ model, apiKey }: RemoteTarget): LlmProvider {
