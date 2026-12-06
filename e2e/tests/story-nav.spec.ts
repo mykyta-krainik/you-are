@@ -56,6 +56,15 @@ const roundsButton = (page: Page) => page.getByRole('button', { name: 'Rounds' }
 const distanceFromBottom = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollHeight - window.scrollY - window.innerHeight);
 const scrollTop = (page: Page) => page.evaluate(() => window.scrollY);
+/** The page has stopped moving: a smooth scroll to a turn is over. */
+const settled = (page: Page) =>
+  expect
+    .poll(async () => {
+      const before = await scrollTop(page);
+      await page.waitForTimeout(300);
+      return before === (await scrollTop(page));
+    })
+    .toBe(true);
 
 /** Sends a slow decision, so the next scene takes a few seconds to stream in. */
 async function sendSlow(page: Page, text = 'Take the slow road [mock:slow]') {
@@ -145,6 +154,7 @@ test('choosing a round during a stream parks the reader there', async ({ page })
   await roundsButton(page).click();
   await page.getByRole('menuitem', { name: /^Round 1/ }).click();
   await expect(turnLabel(page, 'Round 1')).toBeInViewport({ ratio: 1 });
+  await settled(page);
   const parked = await scrollTop(page);
   await expect(scene).not.toHaveAttribute('aria-busy', 'true', { timeout: 30_000 });
   expect(await scrollTop(page)).toBe(parked);
