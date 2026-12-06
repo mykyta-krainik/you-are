@@ -15,11 +15,9 @@
 /* Utilities are generated for everything under src. */
 @source '../..';
 
-/* The header's two breakpoints, inclusive as `max-width` is (Tailwind's own max-* is exclusive, so it would be
-   off by one pixel). `narrow`: the logo and the theme on one row, the nav and Log out on the next. `squeezed`:
-   beside the nav and Log out the email would shrink to a few letters, so it goes. */
+/* The header's breakpoint, inclusive as `max-width` is (Tailwind's own max-* is exclusive, so it would be off by one
+   pixel). `narrow`: the logo and the account on one row, the nav on the next. */
 @custom-variant narrow (@media (max-width: 640px));
-@custom-variant squeezed (@media (max-width: 719px));
 /* The story's phone size: smaller reading text and a tighter ledger here, a narrower gutter below. */
 @custom-variant phone (@media (max-width: 480px));
 
@@ -103,6 +101,8 @@
     /* One centred column for the header and every page: the reading measure, a narrower one for
        login and register, and the gutter inside both. */
     --page-width: 46rem;
+    /* The header runs wider than the reading column, so its logo and account sit nearer the window's edges. */
+    --header-width: 72rem;
     --page-narrow: 24rem;
     --gutter: 1.5rem;
 

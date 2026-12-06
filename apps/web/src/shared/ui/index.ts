@@ -23,4 +23,5 @@ export { SelectPlaceholder } from './select-placeholder';
 export { Skeleton } from './skeleton';
 export { Textarea } from './textarea';
 export { THEME_SCRIPT } from './theme-script';
-export { ThemeToggle } from './theme-toggle';
+export { THEME_OPTIONS, ThemeToggle, useThemeMode } from './theme-toggle';
+export type { ThemeMode } from './theme-script';

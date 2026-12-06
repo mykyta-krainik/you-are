@@ -6,7 +6,7 @@
 
 ## Tokens
 
-The tokens live in `src/app/styles/globals.css` and follow the system theme through `light-dark()`. Dark is the primary design. The theme toggle in the header (system, light, dark, kept in `localStorage` under `theme`) forces a scheme by setting `data-theme` on `<html>`; an inline script in `<head>` applies it before the first paint.
+The tokens live in `src/app/styles/globals.css` and follow the system theme through `light-dark()`. Dark is the primary design. The theme (system, light, dark, kept in `localStorage` under `theme`) forces a scheme by setting `data-theme` on `<html>`; an inline script in `<head>` applies it before the first paint. Signed in, it is chosen in the account menu; on the login and register pages, where there is no account, the three-icon toggle stays in the header.
 
 | Token | Light | Dark | Role |
 | --- | --- | --- | --- |
@@ -52,7 +52,9 @@ WCAG contrast ratios, from `node scripts/contrast.mjs` (it reads the stylesheet 
 
 ## Layout
 
-One centred column, whatever the window: `--page-width` (46rem) holds the header's contents and every page, `--page-narrow` (24rem) the login and register forms, and `--gutter` (1.5rem, 1rem on phones) sits inside both. The header's rule runs edge to edge; its logo and controls line up with the column's edges. The story text keeps its own 37.5rem measure inside the column.
+One centred column, whatever the window: `--page-width` (46rem) holds every page, `--page-narrow` (24rem) the login and register forms, and `--gutter` (1.5rem, 1rem on phones) sits inside both. The header is wider, `--header-width` (72rem): its rule runs edge to edge, and its logo and avatar sit nearer the window's edges than the column does. The story text keeps its own 37.5rem measure inside the column.
+
+The header is the logo, the nav and, at the right, the avatar: the first letter of the email in a ring (there are no profile pictures). It opens the account menu: who is signed in, the theme, Log out. The nav link for the current page is ink with a 2px ink bar on the header's rule and `aria-current`; My stories stays marked on a story. Brass is not used for it: brass stays with the player's words, the primary action, the focus ring and the theme's active mark.
 
 ## The lit decision rule
 
@@ -82,7 +84,7 @@ shadcn's colour names map onto the tokens above, plus `loss` and `lit` (the play
 
 The `default` Button is the primary: the brass fill with white text in light and night ink in dark, faded when disabled. It is for the action that moves the story on (Decide, New story, Start the story); the rest are `outline`. A link that looks like a button takes `buttonVariants()` on the link itself, since Base UI's Button has no `asChild`. Radio dots and the chosen option are ink, not brass. Cards frame the stories list and the leader candidates, never the story page. The decision box is the Textarea's `ruled` variant. `cn` joins classes without merging them, so a component's variants never set what its base sets.
 
-Not shadcn: the narrative, the lit decisions, the ledger strip, the wordmark and header layout, the end screen layout, and the theme toggle. The toggle stays three native radios. ToggleGroup is a set of pressed buttons, not radios, and its state comes from React, so the brass mark would flash before hydration.
+Not shadcn: the narrative, the lit decisions, the ledger strip, the wordmark and header layout, the end screen layout, and the signed-out theme toggle. The toggle stays three native radios. ToggleGroup is a set of pressed buttons, not radios, and its state comes from React, so the brass mark would flash before hydration.
 
 ## What to avoid
 

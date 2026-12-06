@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { PASSWORD, register, startStory, test } from './support';
+import { logOut, PASSWORD, register, startStory, test } from './support';
 
 /**
  * Tags the header element and starts counting moments when the page has no logo. A remounted
@@ -55,14 +55,13 @@ test('the header stays mounted from My stories to New story to a story', async (
 test('logging out and back in updates the same header without a reload', async ({ page }) => {
   const email = await register(page);
   const banner = page.getByRole('banner');
-  await expect(banner.getByText(email)).toBeVisible();
+  await expect(banner.getByRole('button', { name: `Account menu, ${email}` })).toBeVisible();
   await watchHeader(page);
 
-  await banner.getByRole('button', { name: 'Log out' }).click();
+  await logOut(page);
   await expect(page).toHaveURL(/\/login$/);
   await expect(banner.getByRole('navigation')).toHaveCount(0);
-  await expect(banner.getByRole('button', { name: 'Log out' })).toHaveCount(0);
-  await expect(banner.getByText(email)).toHaveCount(0);
+  await expect(banner.getByRole('button', { name: /^Account menu/ })).toHaveCount(0);
   await expectSameHeader(page);
 
   await page.getByRole('main').getByRole('link', { name: 'Register' }).click();
@@ -77,6 +76,6 @@ test('logging out and back in updates the same header without a reload', async (
   await page.getByRole('main').getByRole('button', { name: 'Log in' }).click();
   await expect(page.getByRole('heading', { name: 'My stories' })).toBeVisible();
   await expect(banner.getByRole('navigation').getByRole('link', { name: 'New story' })).toBeVisible();
-  await expect(banner.getByText(email)).toBeVisible();
+  await expect(banner.getByRole('button', { name: `Account menu, ${email}` })).toBeVisible();
   await expectSameHeader(page);
 });
