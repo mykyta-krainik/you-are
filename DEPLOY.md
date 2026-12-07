@@ -6,7 +6,7 @@ Not deployed yet. Everything below has only been verified locally. Work through 
 
 1. Create a Neon project. Copy the **pooled** connection string. `createDb` sets `prepare: false` so queries work behind the pooler.
 2. Apply migrations from your machine: `DATABASE_URL=<neon-url> pnpm db:migrate`. Rerun it after pulling new migrations.
-3. Create the Vercel project **api** with root directory `apps/api`. `apps/api/vercel.json` sends every path to `api/index.ts` with `maxDuration: 300`. Set `DATABASE_URL`, `APP_ORIGIN` (the web project's https origin, exact, no trailing slash), `WIKI_USER_AGENT`, `LLM_*` and the API key of each configured provider. Leave `CLIENT_IP_HEADER` empty until the client IP check below. Never set `WIKI_BASE_URL_OVERRIDE`: the api refuses to start with it when `NODE_ENV=production`. See `apps/api/.env.example`.
+3. Create the Vercel project **api** with root directory `apps/api`. `apps/api/vercel.json` sends every path to `api/index.ts` with `maxDuration: 300`. Set `DATABASE_URL`, `APP_ORIGIN` (the web project's https origin, exact, no trailing slash), `WIKI_USER_AGENT`, `LLM_`* and the API key of each configured provider. Leave `CLIENT_IP_HEADER` empty until the client IP check below. Never set `WIKI_BASE_URL_OVERRIDE`: the api refuses to start with it when `NODE_ENV=production`. See `apps/api/.env.example`.
 4. Create the Vercel project **web** with root directory `apps/web`. Set `API_URL` to the api project's https origin. Rewrites are fixed at build time, so redeploy web after changing it.
 
 ## Verify first (SPEC section 3)
