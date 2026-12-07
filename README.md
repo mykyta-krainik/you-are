@@ -27,6 +27,15 @@ To use a real model, set `LLM_PROVIDER` (`openrouter` or `gemini`), `LLM_MODEL` 
 | `scripts/smoke.sh [web-url]` | Auth and streaming check through the web rewrite |
 | `node scripts/demo-stories.mjs <api-url>` | Plays a full win, loss, endless, `uk` and `pt` story against a running api |
 
+## Tech stack
+
+- **Web:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui on Base UI, lucide icons
+- **API:** Fastify 5, Zod for the shared contract, Drizzle ORM on the `postgres` driver
+- **Data:** PostgreSQL 17 (Neon in production), Wikipedia and Wikidata as the fact source
+- **AI:** Vercel AI SDK with OpenRouter or Gemini, plus a mock provider for tests
+- **Tooling:** pnpm workspaces, ESLint with layer boundaries, Steiger (FSD), Vitest, Playwright
+- **Hosting:** Vercel for both apps
+
 ## Architecture
 
 ```
