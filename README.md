@@ -51,14 +51,15 @@ Key decisions and their trade-offs:
 | SSE over `fetch` | `EventSource` cannot POST | A small hand-written frame reader, tested with frames split at every byte |
 | The model only proposes score changes | The server clamps (+-20 per round, 0-100) and decides win or loss, so a model cannot end or skip a game | Metadata must be validated, with one repair call and then a failed, retryable turn |
 | Per-user generation lock as a lease | A stale generation cannot overwrite a retry, and a crashed turn becomes retryable after 90 s | Needs the deploy check that the function keeps running after the client disconnects |
+| Search takes only an exact title | Wikipedia gives the best-known person the bare title ("Tim Cook") and qualifies the rest, so one exact title is a safe pick, and "Choose someone else" brings back the list. Several or no exact titles always show the list | A person known by another name ("Timothy Cook") gets the list, not a pick |
+| Thumbnails load straight from Wikimedia | The API gives ready-sized `thumb.wikimedia.org` URLs, so no image proxy or optimiser quota. The server keeps only https URLs on `wikimedia.org` | The browser contacts Wikimedia. The image licences are not shown, only the link to the article, which has them |
 | Evidence check on turning points | Each turning point must quote the article, and the server drops items whose quote is not in it | Some valid turning points are lost to whitespace or translation differences |
-| The api is bundled into one Vercel function | `vercel build` cannot load the api as emitted: extensionless imports, and `@you-are/shared` is TypeScript source. `scripts/build-vercel.ts` bundles it with esbuild | A 4 MB bundle and an `esbuild` dependency. Built and served locally, not yet run on Vercel |
 
 Smaller choices:
 
 - **Data and limits:** rate limits are fixed windows in Postgres (a burst at a window edge can pass twice), with the `postgres` driver and not Neon's HTTP one (turns need real transactions). The running summary comes back with each turn, so there is no extra call.
 - **LLM:** `LLM_PROVIDER=mock` is a real provider, for E2E and demos without a key. Turns use minimal reasoning and an output cap per language (1500 `en`, 1700 `pt`, 2600 `uk`), because Sonnet on OpenRouter cannot turn reasoning off and it ate the budget. A reply cut off at the cap is its own failure.
-- **Wikipedia:** search is one request for hits, with description, image and the disambiguation flag. Only one exact title is picked without asking, and only if Wikidata says it is a human. Thumbnails load straight from Wikimedia.
+- **Wikipedia:** search is one request for hits, with description, image and the disambiguation flag. The exact title is only picked if Wikidata says it is a human.
 - **Frontend:** Tailwind for everything but the theme toggle, the tokens and the element defaults. `cn` does not merge classes, so a caller may only add properties a component leaves unset. The language Select loads on its own chunk (35 KB gzip). The root layout reads the session on the server, so a hard reload does not blink.
 
 Deviations from SPEC.md, all small:
