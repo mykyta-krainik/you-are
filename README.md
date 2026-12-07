@@ -34,7 +34,7 @@ To use a real model, set `LLM_PROVIDER` (`openrouter` or `gemini`), `LLM_MODEL` 
 - **Data:** PostgreSQL 17 (Neon in production), Wikipedia and Wikidata as the fact source
 - **AI:** Vercel AI SDK with OpenRouter or Gemini, plus a mock provider for tests
 - **Tooling:** pnpm workspaces, ESLint with layer boundaries, Steiger (FSD), Vitest, Playwright
-- **Hosting:** Vercel for both apps
+- **Hosting:** Vercel for both apps + Neon for PostgreSQL
 
 ## Architecture
 
